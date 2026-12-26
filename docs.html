@@ -129,9 +129,23 @@ td,th{text-align:start;vertical-align:top;padding:8px 12px 8px 0;border-top:1px 
 <tr><td>Stage sem <code>place</code></td><td>A página toda</td><td>O fundo do canvas, por baixo das janelas</td></tr>
 <tr><td>O ponto (0, 0)</td><td>Acompanha o redimensionamento</td><td>Fica fixo onde o Stage nasceu, e segue o pan e o zoom</td></tr>
 <tr><td>Teclado</td><td>Funciona na página toda, menos em campos de texto</td><td>Funciona com o mouse sobre a janela Controles, que mostra as teclas declaradas e aceita toque</td></tr>
+<tr><td><code>follow()</code></td><td>O Stage se move, e o objeto fica no centro</td><td>O pan acompanha o objeto, enquanto se joga</td></tr>
+<tr><td><code>addPanel()</code></td><td>Um quadro no canto do Stage</td><td>Uma janela, em forma de widget</td></tr>
 <tr><td>Encerrar</td><td><code>stage.remove()</code></td><td><code>stage.remove()</code> ou fechar a janela Controles</td></tr>
 <tr><td><code>setPan()</code>, <code>setZoom()</code>, <code>miniMap()</code>, janelas</td><td>Existem, mas não fazem nada</td><td>Funcionam normalmente</td></tr>
 </tbody></table>
+<div class="txt"><p>Ao carregar, o engine cria a variável global <code>astrisalreadyloaded</code>. Vários exemplos abertos no mesmo Canvas podem consultá-la para não carregar o engine de novo:</p></div>
+<pre class="cod">function comEngine(jogo) {
+  if (typeof astrisalreadyloaded !== "undefined") { jogo(); return; }   // já está aqui
+  let s = document.createElement("script");
+  s.src = "https://astr2dengine.vercel.app/asteroids.js";
+  s.onload = jogo;                                                      // espera carregar
+  document.head.append(s);
+}
+
+comEngine(function () {
+  // o código do jogo
+});</pre>
 </section>
 
 <section id="exemplos"><h2>Exemplos completos</h2>
@@ -141,8 +155,7 @@ td,th{text-align:start;vertical-align:top;padding:8px 12px 8px 0;border-top:1px 
 
 <section id="limites"><h2>Limites da versão 0.1</h2>
 <div class="txt"><ul>
-<li>O contato entre sólidos usa o box do objeto, não o contorno do desenho.</li>
-<li>Ainda não há como perguntar se dois objetos se tocam sem que um barre o outro. Por isso, as moedas do exemplo Plataforma não são coletadas.</li>
+<li>O contato entre sólidos e o <code>hitTest</code> usam o box do objeto, não o contorno do desenho.</li>
 <li>Uma plataforma sólida em movimento para ao encostar no herói; ela não o carrega.</li>
 <li>Numa página avulsa, o engine não mostra botões de toque. Os desta página são da documentação.</li>
 <li>Desenhos feitos com <code>Path2D</code> aparecem, mas não são medidos.</li>

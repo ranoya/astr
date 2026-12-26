@@ -1,3 +1,4 @@
+var astrisalreadyloaded = true; // para saber se o engine já foi carregado, antes de carregá-lo de novo
 //
 // -- ASTEROIDS ENGINE  0.1 ------------------------------------------------------------------
 //
@@ -61,6 +62,8 @@
 //       quadro (e do dobro do tamanho do objeto) são mudanças de lugar: não são barrados pelo que há no caminho.
 //   touching         em que o objeto encostou no último quadro: touching.top, .bottom, .left, .right (o outro
 //                    AstrObj, ou null) e touching.liquid (o líquido em que está). Ex.: if (this.touching.bottom) pular
+//   hitTest(obj)     true se os boxes dos dois (com o que há dentro deles) se sobrepõem. Vale para qualquer
+//                    materialState e também para objetos invisíveis; só informa, não barra
 //   framerate        quadros por segundo; null = o mesmo da raiz (na raiz, null = 60)
 //   currentFrame     quantos quadros já rodou
 //   play()  pause()  a pausa vale para o objeto e para tudo o que está dentro dele
@@ -76,7 +79,19 @@
 //
 // Stage
 //   root, left, right, top, bottom, width, height    a parte visível agora, nas coordenadas do Stage
-//   remove()                                         encerra
+//   follow(obj)      a tela acompanha o objeto: na página, ele fica no centro; no fundo do Canvas Infinito, é o
+//                    pan que o segue enquanto se joga. follow(null) para de seguir
+//   addPanel(obj, position, width, height, title)
+//                    mostra outro AstrObj num painel fixo ("top right", "bottom left"...), para placar ou radar. No fundo
+//                    do Canvas Infinito, o painel é uma janela widget. O (0, 0) é o centro. Devolve { root, remove() }
+//   playSound(som, opções)    som: "explosion", "hit", "shot", "jump", "coin", "powerup", "smoke", "engine"; ou um som
+//                    seu, { wave, from, to, time, volume, loop }; ou o endereço de um arquivo ("musica.mp3"). opções: os
+//                    mesmos campos, para ajustar. Devolve { stop() }
+//   playMusic({ speed, loop, voices: [{ wave, volume, notes }] })    toca notas escritas em texto: "C4 E4 G4*2 - Bb3".
+//                    Cada nota dura um passo (*2, dois passos), "-" é pausa, speed são os passos por segundo
+//   stopMusic(), volume (0 a 1)
+//       O navegador só libera som depois de um clique, toque ou tecla: a música espera por isso. Pausar a raiz cala tudo
+//   remove()         encerra, com os painéis e os sons
 //
 // Na página avulsa, as funções próprias do Canvas Infinito (setPan, setZoom, miniMap, newwindow...) existem,
 // mas não fazem nada, para que o código que as usa não pare com erro.
@@ -318,6 +333,12 @@
       this.children.splice(i, 1); o.parent = null; ligar(o, null);
       return o;
     },
+    hitTest: function (o) {
+      if (!o || !o._astr) { console.error('hitTest: o argumento precisa ser um AstrObj.'); return false; }
+      if (o === this || !dentroDoMesmo(this, o)) return false;
+      var A = corposDe(this), B = corposDe(o);
+      return A.some(function (a) { return B.some(function (b) { if (!perto(a.b, b.b, 0)) return false; var c = contato(a, b, PARADO); return !!(c && c.fundo); }); });
+    },
     keyAction: function (tecla, funcao, texto) {
       this.keyActions[nomeAcao(tecla)] = { run: typeof funcao === 'function' ? funcao : null, label: texto === undefined ? '' : String(texto), keys: String(tecla) };
       return this;
@@ -436,6 +457,16 @@
     }
     return tem(k) ? [leva(m, k.l, k.t), leva(m, k.r, k.t), leva(m, k.r, k.b), leva(m, k.l, k.b)] : null;
   }
+  function dentroDoMesmo(a, b) { return topo(a) === topo(b); }
+  function corposDe(o) { // os corpos do objeto e do que está dentro dele, na posição de agora
+    var lista = [];
+    (function ver(x) {
+      var p = pontosDe(x);
+      if (p) { var e = { o: x, p: p }; limites(e); lista.push(e); }
+      if (x._auto) x.children.forEach(ver);
+    })(o);
+    return lista;
+  }
   function limites(e) { var b = vazio(); e.p.forEach(function (q) { ponto(b, q[0], q[1]); }); e.b = b; }
   function anda(e, x, y) { e.p.forEach(function (q) { q[0] += x; q[1] += y; }); e.b.l += x; e.b.r += x; e.b.t += y; e.b.b += y; }
   function perto(a, b, f) { return a.l <= b.r + f && a.r >= b.l - f && a.t <= b.b + f && a.b >= b.t - f; }
@@ -502,7 +533,8 @@
     return lista;
   }
   function liquidoEm(o) {
-    var lista = corpos(o.stage); if (!lista.liquido || estadoDe(o) !== 'solid') return null;
+    if (estadoDe(o) !== 'solid') return null;
+    var lista = corpos(o.stage); if (!lista.liquido) return null;
     var meus = lista.filter(function (e) { return dentro(e.o, o); });
     for (var i = 0; i < lista.length; i++) {
       var b = lista[i]; if (b.estado !== 'liquid' || dentro(b.o, o) || dentro(o, b.o)) continue;
@@ -597,19 +629,77 @@
     var i = vistaCanvas(), ox = i.x + eixo.h * i.W / i.z, oy = i.y + eixo.v * i.H / i.z; // fixo no canvas: acompanha pan e zoom
     return { el: document.getElementById('viewport'), antes: document.getElementById('canvas'), estilo: 'position:absolute;inset:0;pointer-events:none;',
       medir: function () { var v = vistaCanvas(); return { W: v.W, H: v.H, z: v.z, n: 1, x: (ox - v.x) * v.z, y: (oy - v.y) * v.z }; },
-      espera: function () { return !!document.querySelector('#canvas .win.maximized'); } };
+      espera: function () { return !!document.querySelector('#canvas .win.maximized'); },
+      seguir: function (p, dt) { // o pan só se mexe quando o objeto sai da região central
+        if (!p || !window.setPan) return;
+        var v = vistaCanvas(), sx = (ox + p[0] - v.x) * v.z, sy = (oy + p[1] - v.y) * v.z, mx = v.W * 0.45, s = 1 - Math.exp(-dt * 7);
+        var ex = sx < mx ? sx - mx : sx > v.W - mx ? sx - v.W + mx : 0, ey = sy < v.H * 0.4 ? sy - v.H * 0.4 : sy > v.H * 0.48 ? sy - v.H * 0.48 : 0;
+        if (ex || ey) window.setPan(-v.x - ex * s / v.z, -v.y - ey * s / v.z);
+      } };
   }
   function lugarElemento(el, eixo, pagina) {
     if (!pagina) {
       if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
       if (!el.clientHeight) { el.style.height = '400px'; console.warn('createAstrStage: o elemento não tinha altura; usei 400px. Defina a altura dele no CSS.'); }
     }
-    return { el: el, antes: null, estilo: (pagina ? 'position:fixed;pointer-events:none;' : 'position:absolute;') + 'inset:0;',
+    var cam = null;
+    return { el: el, antes: null, pagina: pagina, estilo: (pagina ? 'position:fixed;pointer-events:none;' : 'position:absolute;') + 'inset:0;',
       medir: function () {
         var W = pagina ? window.innerWidth : el.clientWidth, H = pagina ? window.innerHeight : el.clientHeight;
         var n = pagina || !el.offsetWidth ? 1 : el.getBoundingClientRect().width / el.offsetWidth; // nitidez dentro de janelas ampliadas
-        return { W: W, H: H, z: 1, n: n || 1, x: eixo.h * W, y: eixo.v * H };
-      }, espera: function () { return false; } };
+        return { W: W, H: H, z: 1, n: n || 1, x: cam ? W / 2 - cam[0] : eixo.h * W, y: cam ? H / 2 - cam[1] : eixo.v * H };
+      }, espera: function () { return false; }, seguir: function (p) { cam = p; } };
+  }
+
+  // ---- som ----
+  var AC = null, ruido = null; // o AudioContext só nasce no primeiro clique, toque ou tecla, como os navegadores exigem
+  function liberar() {
+    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+    if (AC.state === 'suspended') AC.resume().catch(function () {});
+  }
+  ['pointerdown', 'pointerup', 'keydown'].forEach(function (t) { window.addEventListener(t, function (e) { if (e.isTrusted) liberar(); }, true); });
+  var SONS = {
+    explosion: { wave: 'noise', from: 1800, to: 60, time: 0.9, volume: 0.5 },
+    hit: { wave: 'noise', from: 900, to: 200, time: 0.15, volume: 0.35 },
+    shot: { wave: 'square', from: 900, to: 160, time: 0.14, volume: 0.1 },
+    jump: { wave: 'square', from: 220, to: 660, time: 0.18, volume: 0.1 },
+    coin: { wave: 'square', from: 880, to: 1760, time: 0.16, volume: 0.1 },
+    powerup: { wave: 'triangle', from: 330, to: 1320, time: 0.5, volume: 0.25 },
+    smoke: { wave: 'noise', from: 500, to: 2600, time: 0.35, volume: 0.18 },
+    engine: { wave: 'sawtooth', from: 58, to: 58, time: 1, volume: 0.05, loop: true }
+  };
+  function fonte(onda, freq) { // devolve [o que toca, o parâmetro de altura, a última etapa]
+    var o;
+    if (onda === 'noise') {
+      if (!ruido) { ruido = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); var d = ruido.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      o = AC.createBufferSource(); o.buffer = ruido; o.loop = true;
+      var f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq; o.connect(f);
+      return [o, f.frequency, f];
+    }
+    o = AC.createOscillator(); o.type = /^(sine|square|sawtooth|triangle)$/.test(onda) ? onda : 'square'; o.frequency.value = freq;
+    return [o, o.frequency, o];
+  }
+  function soar(s, saida, quando) { // toca um som; devolve a função que o para
+    var t = quando || AC.currentTime, dur = Math.max(0.02, +s.time || 0.2), v = Math.max(0.0001, s.volume === undefined ? 0.2 : +s.volume);
+    var f = fonte(s.wave, Math.max(1, +s.from || 440)), g = AC.createGain();
+    f[2].connect(g); g.connect(saida);
+    if (s.loop) g.gain.setValueAtTime(v, t);
+    else {
+      f[1].setValueAtTime(Math.max(1, +s.from || 440), t); f[1].exponentialRampToValueAtTime(Math.max(1, +s.to || +s.from || 440), t + dur);
+      g.gain.setValueAtTime(v, t); if (s.sustain) g.gain.setValueAtTime(v, t + dur * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    }
+    f[0].start(t); if (!s.loop) f[0].stop(t + dur + 0.02);
+    return function () { try { f[0].stop(); } catch (e) {} g.disconnect(); };
+  }
+  var TONS = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+  function lerNotas(texto) { // "C4 E4*2 - Bb3 x" -> [{ f, n }]; f nulo é pausa
+    return String(texto || '').split(/[\s|]+/).filter(Boolean).map(function (p) {
+      var m = /^(?:([a-gA-G])([#b]?)(\d)|(-)|(x))(?:\*(\d+(?:\.\d+)?))?$/.exec(p);
+      if (!m) { console.warn('playMusic: não entendi a nota "' + p + '". Use, por exemplo, C4, F#5, Bb3*2 ou - para pausa.'); return { f: null, n: 1 }; }
+      var f = m[4] ? null : m[5] ? 6000 : 440 * Math.pow(2, (TONS[m[1].toLowerCase()] + (m[2] === '#' ? 1 : m[2] ? -1 : 0) + 12 * (+m[3] + 1) - 69) / 12);
+      return { f: f, n: m[6] ? +m[6] : 1 };
+    });
   }
 
   // ---- Stage ----
@@ -620,8 +710,115 @@
     var eixo = eixos(coordsystem), canvasInf = noCanvas(), vivo = true;
     var lugar, cv, ctx, desenhar, raf, antes, voltas = 0, controles = null, porCodigo = {}, porToque = {};
 
+    // som: tudo passa por um volume só do Stage, que se cala na pausa e some com ele
+    var mestre = null, musica = null, presos = [];
+    stage.volume = 1;
+    function saida() {
+      if (!AC) return null;
+      if (!mestre) { mestre = AC.createGain(); mestre.gain.value = 0; mestre.connect(AC.destination); ajustar(); }
+      return mestre;
+    }
+    function tocando() { return vivo && raiz.playing && !(lugar && lugar.espera()); }
+    function ajustar() { var v = tocando() ? Math.max(0, Math.min(1, +stage.volume || 0)) : 0; if (mestre && Math.abs(mestre.gain.value - v) > 0.001) mestre.gain.value = v; }
+    stage.playSound = function (som, op) {
+      var h = { parar: null, fim: false, stop: function () { h.fim = true; if (h.parar) h.parar(); presos = presos.filter(function (p) { return p !== h; }); } };
+      if (!vivo) return h;
+      if (typeof som === 'string' && !SONS[som]) {
+        if (!/[.\/:]/.test(som)) { console.warn('playSound: o som "' + som + '" não existe. Os prontos são: ' + Object.keys(SONS).join(', ') + '.'); return h; }
+        var a = new Audio(som), o = op || {}; // arquivo
+        a.loop = !!o.loop; h.audio = a; h.vol = o.volume === undefined ? 1 : +o.volume;
+        a.addEventListener('ended', h.stop); a.addEventListener('error', function () { console.error('playSound: não consegui abrir "' + som + '".'); h.stop(); });
+        h.parar = function () { a.pause(); }; presos.push(h);
+        return h; // começa em sons(), quando o navegador deixar
+      }
+      var s = Object.assign({}, typeof som === 'string' ? SONS[som] : som, op);
+      if (s.loop) { h.def = s; presos.push(h); }
+      else if (saida() && tocando()) h.parar = soar(s, mestre);
+      return h;
+    };
+    stage.playMusic = function (m) {
+      m = m || {};
+      musica = { passo: 1 / Math.max(0.5, +m.speed || 8), loop: m.loop !== false, vozes: (m.voices || []).map(function (v) {
+        return { wave: v.wave || 'square', volume: v.volume === undefined ? 0.08 : +v.volume, notas: lerNotas(v.notes), i: 0, t: null };
+      }).filter(function (v) { return v.notas.length; }) };
+    };
+    stage.stopMusic = function () { musica = null; };
+    function sons() { // a cada quadro: agenda as próximas notas e mantém os sons contínuos
+      ajustar();
+      var toca = tocando();
+      presos.forEach(function (h) {
+        if (h.audio) {
+          h.audio.volume = Math.max(0, Math.min(1, h.vol * (+stage.volume || 0)));
+          if (toca && AC && h.audio.paused && !h.fim && !h.pedindo) { h.pedindo = true; h.audio.play().catch(function () {}).then(function () { h.pedindo = false; if (h.fim) h.audio.pause(); }); }
+          else if (!toca && !h.audio.paused) h.audio.pause();
+        } else if (!h.parar && saida()) h.parar = soar(h.def, mestre);
+      });
+      if (!musica || !toca || !saida() || AC.state !== 'running') return;
+      var agora = AC.currentTime, primeiro = Math.min.apply(null, musica.vozes.map(function (v) { return v.t === null ? -Infinity : v.t; }));
+      if (primeiro < agora) musica.vozes.forEach(function (v) { v.t = v.t === null || primeiro === -Infinity ? agora + 0.05 : v.t + agora - primeiro + 0.02; }); // começou agora, ou voltou da pausa
+      musica.vozes.forEach(function (v) {
+        while (v.t < agora + 0.15 && v.i < v.notas.length) {
+          var n = v.notas[v.i], d = n.n * musica.passo;
+          if (n.f) soar({ wave: v.wave, from: n.f, time: v.wave === 'noise' ? Math.min(0.06, d) : d * 0.92, volume: v.volume, sustain: v.wave !== 'noise' }, mestre, v.t);
+          v.t += d; v.i++;
+          if (v.i >= v.notas.length && musica.loop) v.i = 0;
+        }
+      });
+      if (musica.vozes.every(function (v) { return v.i >= v.notas.length; })) musica = null;
+    }
+
+    // câmera e painéis
+    var alvo = null, paineis = [], fila = [], jogando = false;
+    stage.follow = function (o) {
+      if (o && !o._astr) { console.error('follow: o argumento precisa ser um AstrObj, ou null.'); return; }
+      alvo = o || null; if (!alvo && lugar) lugar.seguir(null);
+    };
+    function camera(dt) {
+      if (!alvo || alvo.stage !== stage) return;
+      if (lugar.pagina === undefined && controles && !controles.sobre && !jogando) return; // no Canvas, só segue quem está jogando
+      var p = matriz(alvo); lugar.seguir([p[4], p[5]], dt); medir();
+    }
+    stage.addPanel = function (obj, position, width, height, title) {
+      if (!obj || !obj._astr) { console.error('addPanel: o primeiro argumento precisa ser um AstrObj.'); return null; }
+      var p = { root: obj, fim: false, tirar: null, remove: function () { p.fim = true; if (p.tirar) p.tirar(); p.tirar = null; paineis = paineis.filter(function (q) { return q !== p; }); } };
+      var w = +width || 160, h = +height || 120, e = eixos(position === undefined || position === null ? 'top right' : position);
+      p.montar = function () {
+        if (p.fim) return;
+        if (lugar.pagina === undefined) { // fundo do Canvas Infinito: uma janela, em forma de widget
+          var nomeJ = String(title || 'Painel'), base = nomeJ, i = 1, v = vistaCanvas(), dentroJ;
+          while (window.exist(nomeJ)) nomeJ = base + ' ' + (++i);
+          window.appastrpainel = function (id) { dentroJ = document.getElementById(id); };
+          var jw = w + 2, jh = h + 40;
+          window.run(nomeJ, 'appastrpainel', {}, jw / v.z, jh / v.z);
+          window.widget(nomeJ, jw, jh, Math.round(12 + e.h * (v.W - jw - 24)), Math.round(12 + e.v * (v.H - jh - 24)));
+          window.createAstrStage(obj, 'center center', dentroJ);
+          p.tirar = function () { if (obj.stage) obj.stage.remove(); if (window.exist(nomeJ)) window.remove(nomeJ); };
+          return;
+        }
+        var d = document.createElement('div');
+        d.className = 'astr-painel';
+        d.style.cssText = 'position:' + (lugar.pagina ? 'fixed' : 'absolute') + ';z-index:1;pointer-events:none;overflow:hidden;width:' + w + 'px;height:' + h + 'px;' +
+          (e.v === 0 ? 'top:10px;' : e.v === 1 ? 'bottom:10px;' : 'top:calc(50% - ' + h / 2 + 'px);') + (e.h === 0 ? 'left:10px;' : e.h === 1 ? 'right:10px;' : 'left:calc(50% - ' + w / 2 + 'px);');
+        for (var q = lugar.el, cor = ''; q && !cor; q = q.parentElement) { var c = getComputedStyle(q).backgroundColor; if (c !== 'transparent' && !/, 0\)$/.test(c)) cor = c; }
+        d.style.background = cor || 'Canvas'; // o mesmo fundo da página, para o jogo não aparecer por trás
+        d.style.border = '1px solid'; d.style.boxSizing = 'content-box';
+        if (title) d.setAttribute('aria-label', String(title));
+        lugar.el.appendChild(d);
+        window.createAstrStage(obj, 'center center', d);
+        p.tirar = function () { if (obj.stage) obj.stage.remove(); d.remove(); };
+      };
+      paineis.push(p);
+      if (lugar && vivo) p.montar(); else fila.push(p);
+      return p;
+    };
+    function foraDosControles(e) { if (controles && !controles.win.contains(e.target)) jogando = false; }
+
     stage.remove = function () {
       if (!vivo) return; vivo = false;
+      paineis.slice().forEach(function (p) { p.remove(); });
+      musica = null; presos.slice().forEach(function (h) { h.stop(); });
+      if (mestre) { mestre.disconnect(); mestre = null; }
+      window.removeEventListener('pointerdown', foraDosControles, true);
       cancelAnimationFrame(raf);
       document.removeEventListener('DOMContentLoaded', iniciar);
       window.removeEventListener('keydown', desceu, true); window.removeEventListener('keyup', subiu, true); window.removeEventListener('blur', soltar);
@@ -650,7 +847,9 @@
       ligar(raiz, stage);
       medir();
       window.addEventListener('keydown', desceu, true); window.addEventListener('keyup', subiu, true); window.addEventListener('blur', soltar);
+      window.addEventListener('pointerdown', foraDosControles, true);
       if (canvasInf) janelaControles();
+      fila.forEach(function (p) { p.montar(); }); fila = [];
       antes = performance.now(); raf = requestAnimationFrame(quadro);
     }
 
@@ -703,6 +902,7 @@
       medir(); stage._tela++; stage._corpos = null;
       if (!lugar.espera()) avancar(raiz, dt);
       if (!vivo) return;
+      camera(dt); sons();
       var k = (window.devicePixelRatio || 1) * Math.min(4, M.n), W = Math.round(M.W * k), H = Math.round(M.H * k);
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
@@ -792,7 +992,7 @@
               if (e.button) return;
               e.preventDefault(); e.stopPropagation(); window.focus();
               try { b.setPointerCapture(e.pointerId); } catch (x) {}
-              porToque[e.pointerId] = k; atualizar();
+              jogando = true; porToque[e.pointerId] = k; atualizar();
             });
             ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { b.addEventListener(t, function (e) { if (porToque[e.pointerId]) { delete porToque[e.pointerId]; atualizar(); } }); });
             b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -828,7 +1028,7 @@
       '.astr-ks{flex:1;min-height:0;display:flex;gap:6px;touch-action:none}' +
       '.astr button{flex:1 1 0;min-width:0;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:inherit;font-size:15px;font-weight:700;color:var(--text);' +
       'background:var(--win-header);border:1px solid var(--win-border);border-bottom-width:3px;border-radius:4px;cursor:pointer;touch-action:none}' +
-      '.astr button small{font-weight:400;font-size:11px;color:var(--muted)}' +
+      '.astr button small{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:400;font-size:11px;color:var(--muted)}' +
       '.astr button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}.astr button.on small{color:inherit}' +
       '.astr-j:empty{display:none}.astr-s{color:var(--muted)}';
     document.head.appendChild(s);

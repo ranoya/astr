@@ -538,6 +538,28 @@ robo.onEnterFrame = function () {
   if (this.touching.left) this.vx = 2;
 };
 mundo.addChild(robo);
+createAstrStage(mundo, "center center");` },
+{ nome: 'hitTest(obj)', id: 'hitTest', ficha: 'Função. Devolve true ou false.',
+  texto: '<p>Diz se os boxes dos dois objetos se sobrepõem agora, contando o que há dentro de cada um. Só informa: não barra ninguém. Serve para moedas, tiros e inimigos.</p><p>Funciona com qualquer <code>materialState</code> e também com objetos invisíveis. Dois sólidos que se barram ficam encostados, sem se sobrepor: para eles, use <code>touching</code>.</p>',
+  codigo: `let mundo = newAstrObj();
+mundo.materialState = "gaseous";     // vale para tudo dentro dele
+
+let porta = newAstrObj();
+porta.draw = function (ctx) {
+  if (this.aceso) ctx.fillStyle = "#d99a00";
+  else ctx.globalAlpha = 0.15;
+  ctx.fillRect(-30, -50, 60, 100);
+};
+porta.onEnterFrame = function () { this.aceso = this.hitTest(bola); };
+mundo.addChild(porta);
+
+let bola = newAstrObj();
+bola.draw = function (ctx) { ctx.arc(0, 0, 14, 0, 7); ctx.stroke(); };
+bola.onEnterFrame = function () {
+  this.x = Math.sin(this.currentFrame / 40) * 120;
+};
+mundo.addChild(bola);
+
 createAstrStage(mundo, "center center");` }
 ] },
 
@@ -559,10 +581,102 @@ cometa.onEnterFrame = function () {
 };
 mundo.addChild(cometa);
 createAstrStage(mundo, "center center");` },
+{ nome: 'follow(obj)', id: 'follow', ficha: 'Função. Com null, para de seguir.',
+  texto: '<p>A tela acompanha o objeto, para mundos maiores que ela. Numa página, o objeto fica sempre no centro. No fundo do Canvas Infinito, o mundo fica parado no canvas e é o pan que acompanha o objeto, enquanto alguém está jogando.</p><p>As medidas do Stage (<code>left</code>, <code>right</code>...) mudam junto: continuam dizendo o que está visível.</p>',
+  codigo: `let mundo = newAstrObj();
+mundo.draw = function (ctx) {        // um chão grande, para ver o movimento
+  ctx.globalAlpha = 0.3;
+  for (let i = -20; i <= 20; i++) {
+    ctx.moveTo(i * 50, -1000); ctx.lineTo(i * 50, 1000);
+    ctx.moveTo(-1000, i * 50); ctx.lineTo(1000, i * 50);
+  }
+  ctx.stroke();
+};
+let carro = newAstrObj();
+carro.materialState = "gaseous";
+carro.draw = function (ctx) { ctx.fillRect(-20, -10, 40, 20); };
+carro.onEnterFrame = function () {
+  this.rotate += 1;
+  this.x += Math.cos(this.rotate * Math.PI / 180) * 4;
+  this.y += Math.sin(this.rotate * Math.PI / 180) * 4;
+};
+mundo.addChild(carro);
+
+let palco = createAstrStage(mundo, "center center");
+palco.follow(carro);` },
+{ nome: 'addPanel(obj, position, width, height, title)', id: 'addPanel', ficha: 'Função. Devolve o painel, com root e remove().',
+  texto: '<p>Mostra outro AstrObj num quadro fixo, que não se move com a tela: placar, radar, vidas. <code>position</code> usa as mesmas palavras do <code>coordsystem</code>, como <code>"top right"</code>. O (0, 0) fica no centro do painel.</p><p>No fundo do Canvas Infinito, o painel vira uma janela widget com o título dado, porque as outras janelas cobririam o canto do Stage. O objeto do painel é independente: não fica dentro da raiz do jogo.</p>',
+  codigo: `let mundo = newAstrObj();
+let bola = newAstrObj();
+bola.voltas = 0;
+bola.draw = function (ctx) { ctx.arc(0, 0, 16, 0, 7); ctx.fill(); };
+bola.onEnterFrame = function () {
+  this.x += 5;
+  if (this.x > this.stage.right) { this.x = this.stage.left; this.voltas++; }
+};
+mundo.addChild(bola);
+
+let placar = newAstrObj();
+placar.draw = function (ctx) {
+  ctx.textAlign = "center";
+  ctx.font = "bold 24px sans-serif";
+  ctx.fillText(bola.voltas, 0, 4);
+  ctx.font = "13px sans-serif";
+  ctx.fillText("voltas", 0, 22);
+};
+
+let palco = createAstrStage(mundo, "center center");
+palco.addPanel(placar, "top right", 90, 60, "Placar");` },
+{ nome: 'playSound(som, opções)', id: 'playSound', ficha: 'Função. Devolve o som, com stop().',
+  texto: '<p><code>som</code> pode ser:</p><ul><li>um som pronto: <code>"explosion"</code>, <code>"hit"</code>, <code>"shot"</code>, <code>"jump"</code>, <code>"coin"</code>, <code>"powerup"</code>, <code>"smoke"</code> ou <code>"engine"</code> (contínuo);</li><li>um som seu: <code>{ wave, from, to, time, volume }</code>. <code>wave</code> é <code>"square"</code>, <code>"sine"</code>, <code>"triangle"</code>, <code>"sawtooth"</code> ou <code>"noise"</code>; a altura vai de <code>from</code> a <code>to</code>, em hertz, em <code>time</code> segundos;</li><li>um arquivo de áudio: <code>"sons/porta.mp3"</code>.</li></ul><p><code>opções</code> ajusta os mesmos campos. Com <code>loop: true</code>, o som continua até o <code>stop()</code>.</p><p>O navegador só permite som depois de um clique, toque ou tecla.</p>',
+  codigo: `let mesa = newAstrObj();
+mesa.texto = "aperte as teclas";
+mesa.draw = function (ctx) {
+  ctx.textAlign = "center"; ctx.font = "22px sans-serif";
+  ctx.fillText(this.texto, 0, 0);
+};
+function som(tecla, nome) {
+  mesa.keyAction(tecla, function () {
+    this.texto = nome;
+    this.stage.playSound(nome);
+  }, nome);
+}
+som("a", "coin");
+som("s", "jump");
+som("d", "explosion");
+
+mesa.keyAction("f", function () {    // um som inventado
+  this.texto = "o seu";
+  this.stage.playSound({ wave: "triangle", from: 200, to: 900, time: 0.4, volume: 0.3 });
+}, "o seu");
+
+createAstrStage(mesa, "center center");` },
+{ nome: 'playMusic(música), stopMusic()', id: 'playMusic', ficha: 'Funções. Uma música por Stage.',
+  texto: '<p>Toca uma música escrita em texto. <code>speed</code> são os passos por segundo; <code>loop</code> começa em <code>true</code>; <code>voices</code> são as vozes, que tocam juntas, cada uma com <code>wave</code>, <code>volume</code> e <code>notes</code>.</p><p>Em <code>notes</code>, separe por espaços: <code>C4</code> é um dó, <code>F#4</code> um fá sustenido, <code>Bb3</code> um si bemol, <code>-</code> uma pausa e <code>x</code> uma batida, para vozes <code>"noise"</code>. Cada nota dura um passo; <code>C4*2</code> dura dois. A barra <code>|</code> só organiza a leitura. Cada voz se repete no próprio tamanho.</p><p>A música espera o primeiro clique, toque ou tecla, e se cala quando a raiz é pausada.</p>',
+  codigo: `let radio = newAstrObj();
+radio.draw = function (ctx) {
+  ctx.textAlign = "center"; ctx.font = "22px sans-serif";
+  ctx.fillText(this.ligado ? "tocando" : "desligado", 0, 0);
+};
+radio.keyAction("space", function () {
+  this.ligado = !this.ligado;
+  if (!this.ligado) { this.stage.stopMusic(); return; }
+  this.stage.playMusic({
+    speed: 6,
+    voices: [
+      { wave: "square", volume: 0.06, notes: "C5 E5 G5 E5 | A4 C5 E5 C5 | F4 A4 C5 A4 | G4 B4 D5*2" },
+      { wave: "triangle", volume: 0.2, notes: "C3*4 | A2*4 | F2*4 | G2*4" },
+      { wave: "noise", volume: 0.05, notes: "x - x x" }
+    ]
+  });
+}, "liga");
+createAstrStage(radio, "center center");` },
+{ nome: 'volume', id: 'stage-volume', ficha: 'De 0 a 1. Começa em 1.',
+  texto: '<p>O volume de todos os sons do Stage. Pode mudar a qualquer momento: <code>this.stage.volume = 0</code> silencia o jogo sem parar a música.</p>' },
 { nome: 'root', id: 'stage-root', ficha: 'O AstrObj raiz. Só para leitura.',
   texto: '<p>O objeto que foi colocado como raiz. É um atalho para acrescentar algo ao jogo a partir de qualquer objeto: <code>this.stage.root.addChild(tiro)</code>.</p>' },
 { nome: 'remove()', id: 'stage-remove', ficha: 'Função.',
-  texto: '<p>Encerra o Stage: para os quadros, solta o teclado e tira o <code>&lt;canvas&gt;</code> da página. Os objetos continuam existindo e podem ir para outro Stage.</p>',
+  texto: '<p>Encerra o Stage: para os quadros, solta o teclado e tira o <code>&lt;canvas&gt;</code>, os painéis e os sons. Os objetos continuam existindo e podem ir para outro Stage.</p>',
   codigo: `let bola = newAstrObj();
 bola.draw = function (ctx) {
   ctx.arc(0, 0, 30, 0, 7); ctx.fill();

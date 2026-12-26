@@ -41,6 +41,7 @@ nave.addChild(lua);
 // ---- rochas: uma é desenhada, as outras são clones ----
 let rocha = newAstrObj();
 rocha.materialState = "gaseous";          // sem isto, nave e rochas barrariam umas às outras
+let rochas = [];
 rocha.pontos = [[40, 0], [26, 30], [-6, 38], [-34, 22], [-40, -10], [-14, -24], [-8, -40], [28, -30]];
 rocha.draw = function (ctx) {
   for (let p of this.pontos) ctx.lineTo(p[0], p[1]);
@@ -51,19 +52,28 @@ rocha.onEnterFrame = function () {
   darAVolta(this);
 };
 for (let i = 0; i < 6; i++) {
-  let r = cloneAstrObj(rocha);
   let angulo = i * 60 + 20;
-  r.x = Math.cos(angulo * Math.PI / 180) * 230;
-  r.y = Math.sin(angulo * Math.PI / 180) * 170;
-  r.vx = Math.random() * 2 - 1;
-  r.vy = Math.random() * 2 - 1;
-  r.giro = Math.random() * 2 - 1;
-  r.scale = 0.5 + Math.random() * 0.7;
-  mundo.addChild(r);
+  novaRocha(Math.cos(angulo * Math.PI / 180) * 230, Math.sin(angulo * Math.PI / 180) * 170, 0.7 + Math.random() * 0.5);
 }
 
 // ---- funções do jogo ----
+function novaRocha(x, y, tamanho) {
+  let r = cloneAstrObj(rocha);
+  r.x = x; r.y = y; r.scale = tamanho;
+  r.vx = Math.random() * 2 - 1;
+  r.vy = Math.random() * 2 - 1;
+  r.giro = Math.random() * 2 - 1;
+  mundo.addChild(r);
+  rochas.push(r);
+}
+function quebrar(r) {                     // vira duas menores, até sumir
+  rochas.splice(rochas.indexOf(r), 1);
+  mundo.removeChild(r);
+  mundo.stage.playSound("explosion", { time: 0.5 });
+  if (r.scale > 0.5) for (let i = 0; i < 2; i++) novaRocha(r.x, r.y, r.scale * 0.6);
+}
 function atirar(quem, desvio) {
+  mundo.stage.playSound("shot");
   let t = newAstrObj();
   t.materialState = "gaseous";
   t.x = quem.x; t.y = quem.y; t.rotate = quem.rotate + desvio;
@@ -71,7 +81,9 @@ function atirar(quem, desvio) {
   t.onEnterFrame = function () {
     this.x += Math.cos(this.rotate * Math.PI / 180) * 10;
     this.y += Math.sin(this.rotate * Math.PI / 180) * 10;
-    if (this.currentFrame > 50) this.parent.removeChild(this);
+    let atingida = rochas.find((r) => r.hitTest(this));
+    if (atingida) quebrar(atingida);
+    if (atingida || this.currentFrame > 50) mundo.removeChild(this);
   };
   mundo.addChild(t);
 }

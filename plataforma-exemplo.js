@@ -27,13 +27,19 @@ agua.materialState = "liquid";
 agua.alpha = 0.35;
 agua.draw = function (ctx) { ctx.fillStyle = "#3b8eea"; ctx.fillRect(-95, -65, 190, 130); };
 
-// ---- moedas: "gaseous", o herói passa por elas ----
+// ---- moedas: "gaseous", o herói passa por elas; o hitTest percebe o toque ----
 for (let i = 0; i < 3; i++) {
   let moeda = newAstrObj();
   moeda.x = -140 + i * 30; moeda.y = -20;
   moeda.materialState = "gaseous";
   moeda.draw = function (ctx) { ctx.arc(0, 0, 8, 0, 7); ctx.stroke(); };
-  moeda.onEnterFrame = function () { this.scaleX = Math.cos(this.currentFrame / 15); };
+  moeda.onEnterFrame = function () {
+    this.scaleX = Math.cos(this.currentFrame / 15);
+    if (this.hitTest(heroi)) {
+      this.stage.playSound("coin");
+      mundo.removeChild(this);
+    }
+  };
   mundo.addChild(moeda);
 }
 
@@ -51,6 +57,8 @@ heroi.keyAction("d", null, "direita");
 heroi.keyAction("space", function () {
   if (this.touching.bottom) this.gravitySpeedY = -10;      // pula só se estiver pisando em algo
   else if (this.touching.liquid) this.gravitySpeedY = -9;  // na água, dá braçadas
+  else return;
+  this.stage.playSound("jump");
 }, "pula");
 heroi.onEnterFrame = function () {
   if (this.keyMatrix.a) this.x -= 3;

@@ -3,12 +3,17 @@
 window.ASTR_EXEMPLOS = [
   {
     id: 'asteroids', titulo: 'Asteroids', arquivo: 'jogo-exemplo.js',
-    texto: 'Uma nave com inércia entre rochas à deriva. Mostra teclas independentes e conjuntas (acelerando, o tiro sai triplo), um objeto dentro de outro com framerate próprio (a lua), clones e o tamanho automático usado para dar a volta na tela.',
-    usa: ['keyAction', 'keyMatrix', 'cloneAstrObj', 'framerate', 'width', 'materialState']
+    texto: 'Uma nave com inércia entre rochas que se partem ao meio. Mostra teclas independentes e conjuntas (acelerando, o tiro sai triplo), um objeto dentro de outro com framerate próprio (a lua), clones e o tamanho automático usado para dar a volta na tela.',
+    usa: ['keyAction', 'keyMatrix', 'cloneAstrObj', 'framerate', 'width', 'hitTest', 'playSound']
   },
   {
     id: 'plataforma', titulo: 'Plataforma', arquivo: 'plataforma-exemplo.js',
-    texto: 'Um herói que anda, pula, sobe uma rampa e cai na água. Mostra gravidade com aceleração, os três estados da matéria e o pulo que só funciona com o pé no chão.',
-    usa: ['gravity', 'gravityMode', 'gravitySpeedX', 'materialState', 'touching']
+    texto: 'Um herói que anda, pula, sobe uma rampa e cai na água. Mostra gravidade com aceleração, os três estados da matéria, o pulo que só funciona com o pé no chão e as moedas coletadas com hitTest.',
+    usa: ['gravity', 'gravityMode', 'gravitySpeedX', 'materialState', 'touching', 'hitTest']
+  },
+  {
+    id: 'rali', titulo: 'Rali Vetorial', arquivo: 'rali-exemplo.js',
+    texto: 'Um labirinto muito maior que a tela. Junte as dez bandeiras antes que o combustível acabe, fuja dos carros vermelhos e solte fumaça para deixá-los tontos. Cada bandeira vale mais que a anterior, e a marcada com ×2 dobra os pontos dali em diante. O labirinto é sorteado a cada fase. Mostra a tela que acompanha o carrinho, o radar num painel fixo, música escrita em notas e efeitos sonoros.',
+    usa: ['follow', 'addPanel', 'playMusic', 'playSound', 'hitTest', 'keyAction']
   }
 ];
