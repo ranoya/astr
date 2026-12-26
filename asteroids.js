@@ -23,7 +23,44 @@
 //       Criar outro Stage no mesmo lugar encerra o anterior (dá para rodar o código de novo à vontade).
 //
 // AstrObj
-//   x, y, rotation (graus, sentido horário), scale, alpha (0 a 1), visible
+//   x, y, scale, rotate (graus, sentido horário)
+//                    basta atribuir: o objeto aparece assim no próximo quadro. São sempre em relação ao pai
+//                    (mover, girar ou ampliar o pai leva os filhos junto); na raiz, em relação ao (0, 0) do Stage
+//   scaleX, scaleY   deformam só a largura ou só a altura; multiplicam o scale (negativo espelha)
+//   width, height    o tamanho do box de referência do objeto; mudar esses valores não deforma nada
+//   autosize         true (padrão): width e height são calculados sozinhos, a partir do que o draw() desenha e
+//                    dos filhos visíveis. false: valem os números que você atribuir (até lá, os últimos medidos)
+//       O tamanho já inclui a escala do objeto e a espessura das linhas, e é medido nos eixos do próprio
+//       objeto: girar não o altera. Para medir, o engine pode chamar o draw() fora da tela. Desenhos com
+//       Path2D não são medidos; nesse caso, use autosize = false.
+//   box              onde fica o box em relação ao (0, 0) do objeto: box.left, box.top, box.right, box.bottom.
+//                    Mesma medida de width e height (box.right - box.left = width). Só para leitura
+//   visible          true (padrão). false: o objeto e o que está dentro dele não aparecem, mas continuam
+//                    funcionando (onEnterFrame, teclas, tamanho)
+//   alpha            opacidade, de 0 a 1
+//   gravity          para onde o objeto se desloca sozinho: null ou "none" (padrão, nenhum lugar), "top", "bottom",
+//                    "left", "right", ou outro AstrObj, que passa a atrair este para a posição x, y dele
+//   gravityForce     a intensidade (padrão 0; negativo inverte o sentido)
+//   gravityMode      null ou "fixed" (padrão): movimento constante, de gravityForce unidades por quadro do objeto.
+//                    Qualquer outro valor ("accelerate", por exemplo): aceleração; a cada quadro, a velocidade
+//                    aumenta gravityForce
+//   gravitySpeedX, gravitySpeedY    a velocidade acumulada no modo com aceleração, em unidades por quadro. Pode ser
+//                    alterada: gravitySpeedY = -8 é um pulo; gravitySpeedY = 0, um pouso. Sem gravity ou no modo
+//                    constante, volta a 0. Com gravityForce = 0, o objeto segue na velocidade em que estava
+//       A gravidade vale dentro do pai: se o pai também se move, os dois movimentos se somam. Atraído por um objeto,
+//       no modo constante ele para ao chegar; com aceleração, passa do ponto e volta, ou fica em órbita.
+//       Ela age antes do onEnterFrame, que pode corrigir a posição (um chão, por exemplo).
+//   materialState    "solid" (padrão), "gaseous" ou "liquid"
+//       solid com solid    o movimento é barrado no contato: o objeto desliza pela superfície, e a gravidade é anulada
+//       solid com gaseous  os dois se atravessam, sem efeito nenhum
+//       solid no liquid    ele atravessa, mas a gravidade dele oscila: afunda um pouco, boia um pouco
+//       O contato usa o box (girado junto com o objeto), não o contorno do desenho. O que está dentro de um objeto
+//       não colide com ele. Um objeto sem draw() é só um grupo: quem colide são os filhos. Com autosize = false, vale
+//       um box único, do tamanho definido. "gaseous" e "liquid" valem também para o que estiver dentro do objeto.
+//       Quem nasce sobreposto a outro só passa a colidir com ele depois de sair. Saltos de mais de 100 unidades num
+//       quadro (e do dobro do tamanho do objeto) são mudanças de lugar: não são barrados pelo que há no caminho.
+//   touching         em que o objeto encostou no último quadro: touching.top, .bottom, .left, .right (o outro
+//                    AstrObj, ou null) e touching.liquid (o líquido em que está). Ex.: if (this.touching.bottom) pular
 //   framerate        quadros por segundo; null = o mesmo da raiz (na raiz, null = 60)
 //   currentFrame     quantos quadros já rodou
 //   play()  pause()  a pausa vale para o objeto e para tudo o que está dentro dele
@@ -80,10 +117,190 @@
   var ROTULOS = { space: 'ESPAÇO', up: '↑', down: '↓', left: '←', right: '→', enter: 'ENTER', escape: 'ESC' };
   function rotulo(k) { return ROTULOS[k] || k.toUpperCase(); }
 
+  // ---- medir o que é desenhado ----
+  // O ctx entregue ao draw() é o do navegador, com os métodos de desenho cobertos por versões que, além de
+  // desenhar, anotam a área ocupada. Tudo é guardado nas coordenadas do objeto (T é a transformação feita no draw).
+  function vazio() { return { l: Infinity, t: Infinity, r: -Infinity, b: -Infinity }; }
+  function tem(b) { return !!b && b.r >= b.l && b.b >= b.t; }
+  function ponto(b, x, y) { if (x < b.l) b.l = x; if (x > b.r) b.r = x; if (y < b.t) b.t = y; if (y > b.b) b.b = y; }
+  function vezes(m, n) { return [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]]; }
+  function leva(T, x, y) { return [T[0] * x + T[2] * y + T[4], T[1] * x + T[3] * y + T[5]]; }
+
+  function padroes(ctx) { ctx.lineWidth = 2; ctx.lineJoin = ctx.lineCap = 'round'; ctx.globalAlpha = 1; }
+  function medidor(ctx) {
+    var N = CanvasRenderingContext2D.prototype, m = null; // m: a medição em curso, ou null
+    function cobrir(nomeM, antes) {
+      if (!N[nomeM]) return;
+      ctx[nomeM] = function () { if (m) antes.apply(null, arguments); return N[nomeM].apply(ctx, arguments); };
+    }
+    function vai(x, y) { // novo ponto do caminho, já nas coordenadas do objeto
+      if (m.p) { ponto(m.cam, m.p[0], m.p[1]); ponto(m.cam, x, y); } else m.ini = [x, y];
+      m.p = [x, y];
+    }
+    function comeca(x, y) { m.p = m.ini = [x, y]; }
+    function cubica(a, b, c) { // extremos exatos da curva, em cada eixo
+      var p = m.p || a;
+      [0, 1].forEach(function (e) {
+        var p0 = p[e], p1 = a[e], p2 = b[e], p3 = c[e], A = -p0 + 3 * p1 - 3 * p2 + p3, B = 2 * (p0 - 2 * p1 + p2), C = p1 - p0, ts = [];
+        if (Math.abs(A) < 1e-9) { if (B) ts.push(-C / B); } else { var D = B * B - 4 * A * C; if (D >= 0) { D = Math.sqrt(D); ts.push((-B + D) / (2 * A), (-B - D) / (2 * A)); } }
+        ts.forEach(function (t) {
+          if (!(t > 0 && t < 1)) return;
+          var u = 1 - t, q = [0, 1].map(function (i) { return u * u * u * p[i] + 3 * u * u * t * a[i] + 3 * u * t * t * b[i] + t * t * t * c[i]; });
+          ponto(m.cam, q[0], q[1]);
+        });
+      });
+      if (!m.p) comeca(p[0], p[1]);
+      vai(c[0], c[1]);
+    }
+    function quadratica(a, c) {
+      var p = m.p || a, f = function (u, v) { return [u[0] + (v[0] - u[0]) * 2 / 3, u[1] + (v[1] - u[1]) * 2 / 3]; };
+      cubica(f(p, a), f(c, a), c);
+    }
+    function elipse(x, y, rx, ry, giro, a0, a1, anti) {
+      var c = Math.cos(giro), s = Math.sin(giro), E = vezes(m.T, [c * rx, s * rx, -s * ry, c * ry, x, y]), V = 2 * Math.PI, var_ = anti ? a0 - a1 : a1 - a0;
+      if (!isFinite(var_ + rx + ry + x + y)) return;
+      var_ = var_ >= V ? V : ((var_ % V) + V) % V;
+      var em = function (a) { return leva(E, Math.cos(a), Math.sin(a)); }, dir = anti ? -1 : 1, i = em(a0), f = em(a0 + dir * var_);
+      vai(i[0], i[1]); ponto(m.cam, i[0], i[1]);
+      [Math.atan2(E[2], E[0]), Math.atan2(E[3], E[1])].forEach(function (k) {
+        [k, k + Math.PI].forEach(function (a) { if ((((a - a0) * dir % V) + V) % V <= var_) { var q = em(a); ponto(m.cam, q[0], q[1]); } });
+      });
+      m.p = f; ponto(m.cam, f[0], f[1]);
+    }
+    function quadro4(b, x, y, w, h) { [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].forEach(function (q) { q = leva(m.T, q[0], q[1]); ponto(b, q[0], q[1]); }); }
+    function soma(b, linha) { // o que foi pintado entra na área, com a espessura da linha e o recorte
+      if (!tem(b)) return;
+      var T = m.T, e = linha ? ctx.lineWidth / 2 : 0, ex = e * Math.hypot(T[0], T[2]), ey = e * Math.hypot(T[1], T[3]), k = m.rec;
+      var l = b.l - ex, t = b.t - ey, r = b.r + ex, d = b.b + ey;
+      if (k) { l = Math.max(l, k.l); t = Math.max(t, k.t); r = Math.min(r, k.r); d = Math.min(d, k.b); }
+      if (r >= l && d >= t) { ponto(m.box, l, t); ponto(m.box, r, d); }
+    }
+    function caixa(x, y, w, h, linha) { var b = vazio(); quadro4(b, x, y, w, h); soma(b, linha); }
+
+    cobrir('save', function () { m.pilha.push([m.T, m.rec]); });
+    cobrir('restore', function () { var p = m.pilha.pop(); if (p) { m.T = p[0]; m.rec = p[1]; } });
+    cobrir('translate', function (x, y) { m.T = vezes(m.T, [1, 0, 0, 1, x, y]); });
+    cobrir('scale', function (x, y) { m.T = vezes(m.T, [x, 0, 0, y, 0, 0]); });
+    cobrir('rotate', function (a) { var c = Math.cos(a), s = Math.sin(a); m.T = vezes(m.T, [c, s, -s, c, 0, 0]); });
+    cobrir('transform', function (a, b, c, d, e, f) { m.T = vezes(m.T, [a, b, c, d, e, f]); });
+    ['setTransform', 'resetTransform'].forEach(function (n) { // absolutas: volta às coordenadas do objeto
+      ctx[n] = function () {
+        var v = N[n].apply(ctx, arguments);
+        if (m) { var q = m.base.inverse().multiply(ctx.getTransform()); m.T = [q.a, q.b, q.c, q.d, q.e, q.f]; }
+        return v;
+      };
+    });
+    cobrir('beginPath', function () { m.cam = vazio(); m.p = m.ini = null; });
+    cobrir('moveTo', function (x, y) { var q = leva(m.T, x, y); comeca(q[0], q[1]); });
+    cobrir('lineTo', function (x, y) { var q = leva(m.T, x, y); vai(q[0], q[1]); });
+    cobrir('closePath', function () { m.p = m.ini; });
+    cobrir('rect', function (x, y, w, h) { quadro4(m.cam, x, y, w, h); var q = leva(m.T, x, y); comeca(q[0], q[1]); });
+    cobrir('roundRect', function (x, y, w, h) { quadro4(m.cam, x, y, w, h); var q = leva(m.T, x, y); comeca(q[0], q[1]); });
+    cobrir('bezierCurveTo', function (a, b, c, d, e, f) { cubica(leva(m.T, a, b), leva(m.T, c, d), leva(m.T, e, f)); });
+    cobrir('quadraticCurveTo', function (a, b, c, d) { quadratica(leva(m.T, a, b), leva(m.T, c, d)); });
+    cobrir('arc', function (x, y, r, a0, a1, anti) { elipse(x, y, r, r, 0, a0, a1, anti); });
+    cobrir('ellipse', elipse);
+    cobrir('arcTo', function (x1, y1, x2, y2, r) { // aproximada pela curva entre os dois pontos de tangência
+      var c = leva(m.T, x1, y1), f = leva(m.T, x2, y2), p = m.p || c;
+      r *= Math.sqrt(Math.abs(m.T[0] * m.T[3] - m.T[1] * m.T[2]));
+      var d1 = Math.hypot(p[0] - c[0], p[1] - c[1]), d2 = Math.hypot(f[0] - c[0], f[1] - c[1]);
+      var ang = d1 && d2 ? Math.acos(Math.max(-1, Math.min(1, ((p[0] - c[0]) * (f[0] - c[0]) + (p[1] - c[1]) * (f[1] - c[1])) / d1 / d2))) : 0;
+      if (ang < 1e-6 || Math.PI - ang < 1e-6) { vai(c[0], c[1]); return; }
+      var k = r / Math.tan(ang / 2), a = [c[0] + (p[0] - c[0]) * k / d1, c[1] + (p[1] - c[1]) * k / d1];
+      vai(a[0], a[1]); quadratica(c, [c[0] + (f[0] - c[0]) * k / d2, c[1] + (f[1] - c[1]) * k / d2]);
+    });
+    cobrir('fill', function (p) { if (typeof p !== 'object') soma(m.cam, false); });
+    cobrir('stroke', function (p) { if (typeof p !== 'object') soma(m.cam, true); });
+    cobrir('clip', function (p) {
+      if (typeof p === 'object') return;
+      var k = m.rec, c = m.cam;
+      m.rec = k ? { l: Math.max(k.l, c.l), t: Math.max(k.t, c.t), r: Math.min(k.r, c.r), b: Math.min(k.b, c.b) } : { l: c.l, t: c.t, r: c.r, b: c.b };
+    });
+    cobrir('fillRect', function (x, y, w, h) { caixa(x, y, w, h, false); });
+    cobrir('strokeRect', function (x, y, w, h) { caixa(x, y, w, h, true); });
+    function letras(linha) {
+      return function (t, x, y, max) {
+        var k = ctx.measureText(t), f = max > 0 && k.width > max ? max / k.width : 1;
+        caixa(x - k.actualBoundingBoxLeft * f, y - k.actualBoundingBoxAscent, (k.actualBoundingBoxLeft + k.actualBoundingBoxRight) * f, k.actualBoundingBoxAscent + k.actualBoundingBoxDescent, linha);
+      };
+    }
+    cobrir('fillText', letras(false)); cobrir('strokeText', letras(true));
+    cobrir('drawImage', function (im, a, b, c, d, e, f, g, h) {
+      if (arguments.length >= 9) caixa(e, f, g, h, false);
+      else if (arguments.length >= 5) caixa(a, b, c, d, false);
+      else { var w = im.naturalWidth || im.videoWidth || im.width || 0, alt = im.naturalHeight || im.videoHeight || im.height || 0; if (w && alt) caixa(a, b, w, alt, false); }
+    });
+
+    // roda o draw() do objeto e guarda a área; devolve o erro, se houver
+    return function (o) {
+      var fora = m, erro = null, fn = o.draw;
+      N.save.call(ctx); N.beginPath.call(ctx);
+      m = { box: vazio(), cam: vazio(), p: null, ini: null, T: [1, 0, 0, 1, 0, 0], rec: null, pilha: [], base: ctx.getTransform() };
+      try { o.draw(ctx); } catch (e) { erro = e || new Error('erro no draw'); }
+      for (var i = m.pilha.length; i > 0; i--) N.restore.call(ctx); // um save() sem restore() não vaza para os outros
+      o._desenho = { fn: fn, box: m.box, tela: o.stage ? o.stage._tela : 0 };
+      m = fora; N.restore.call(ctx);
+      return erro;
+    };
+  }
+
+  var rascunho = null; // fora da tela: mede o que ainda não foi desenhado
+  function areaDesenho(o) {
+    if (typeof o.draw !== 'function') return null;
+    var d = o._desenho;
+    if (d && d.fn === o.draw && (o._medindo || (o.stage && o.stage._tela - d.tela <= 1))) return d.box; // a do último desenho na tela
+    if (o._medindo) return null; // o draw() consultou o próprio tamanho antes de haver um
+    if (!rascunho) { var c = document.createElement('canvas'); c.width = c.height = 1; c = c.getContext('2d'); padroes(c); rascunho = medidor(c); }
+    o._medindo = true; rascunho(o); o._medindo = false;
+    return o._desenho.box;
+  }
+  // área do conteúdo (desenho e filhos visíveis), nas coordenadas do objeto, antes da escala dele
+  function conteudo(o) {
+    var b = vazio(), d = areaDesenho(o);
+    if (tem(d)) { ponto(b, d.l, d.t); ponto(b, d.r, d.b); }
+    o.children.forEach(function (c) {
+      if (!c.visible) return;
+      var k = ocupa(c); if (!tem(k)) return;
+      var a = c.rotate * Math.PI / 180, co = Math.cos(a), se = Math.sin(a);
+      [[k.l, k.t], [k.r, k.t], [k.l, k.b], [k.r, k.b]].forEach(function (q) { ponto(b, c.x + q[0] * co - q[1] * se, c.y + q[0] * se + q[1] * co); });
+    });
+    return b;
+  }
+  // box do objeto, nos eixos dele, já com a escala. Com tamanho manual, o box fica centrado no conteúdo
+  function ocupa(o) {
+    var b = conteudo(o), sx = o.scale * o.scaleX, sy = o.scale * o.scaleY, cheio = tem(b), k = null;
+    if (cheio) k = { l: Math.min(b.l * sx, b.r * sx), r: Math.max(b.l * sx, b.r * sx), t: Math.min(b.t * sy, b.b * sy), b: Math.max(b.t * sy, b.b * sy) };
+    if (o._auto) return k;
+    if (!o._w && !o._h) return null; // tamanho manual 0 x 0: não conta no tamanho do pai
+    var x = k ? (k.l + k.r) / 2 : 0, y = k ? (k.t + k.b) / 2 : 0;
+    return { l: x - o._w / 2, r: x + o._w / 2, t: y - o._h / 2, b: y + o._h / 2 };
+  }
+  function tamanho(o) { var k = ocupa(o); return k ? { w: k.r - k.l, h: k.b - k.t } : { w: 0, h: 0 }; }
+
+  var avisouTam = false;
+  function manual(o, campo, v) {
+    if (o._auto) {
+      if (!avisouTam) { avisouTam = true; console.warn('Asteroids Engine: width e height são calculados enquanto autosize for true. Para definir o tamanho, use antes autosize = false.'); }
+      return;
+    }
+    o[campo] = Math.abs(Number(v)) || 0;
+  }
+  var TAMANHO = {
+    width: { enumerable: true, configurable: true, get: function () { return this._auto ? tamanho(this).w : this._w; }, set: function (v) { manual(this, '_w', v); } },
+    height: { enumerable: true, configurable: true, get: function () { return this._auto ? tamanho(this).h : this._h; }, set: function (v) { manual(this, '_h', v); } },
+    box: { enumerable: true, configurable: true, get: function () { var k = ocupa(this) || { l: 0, t: 0, r: 0, b: 0 }; return { left: k.l, top: k.t, right: k.r, bottom: k.b }; },
+      set: function () { console.warn('Asteroids Engine: box é só para leitura. Para definir o tamanho, use autosize = false, width e height.'); } },
+    autosize: { enumerable: true, configurable: true, get: function () { return this._auto; }, set: function (v) {
+      if (this._auto && !v) { var t = tamanho(this); this._w = t.w; this._h = t.h; } // parte dos últimos valores medidos
+      this._auto = !!v;
+    } }
+  };
+
   // ---- AstrObj ----
   function oculto(o, k, v) { Object.defineProperty(o, k, { value: v, writable: true, configurable: true, enumerable: false }); }
   var BASE = {
-    x: 0, y: 0, rotation: 0, scale: 1, alpha: 1, visible: true,
+    x: 0, y: 0, rotate: 0, scale: 1, scaleX: 1, scaleY: 1, alpha: 1, visible: true, gravity: null, gravityForce: 0, gravityMode: null, gravitySpeedX: 0, gravitySpeedY: 0,
+    materialState: 'solid',
     framerate: null, currentFrame: 0, playing: true,
     play: function () { this.playing = true; return this; },
     pause: function () { this.playing = false; return this; },
@@ -108,12 +325,17 @@
   };
   window.newAstrObj = function () {
     var o = Object.assign({}, BASE);
-    o.children = []; o.keyMatrix = {}; o.keyActions = {};
+    o.children = []; o.keyMatrix = {}; o.keyActions = {}; o.touching = nada();
     oculto(o, 'parent', null); oculto(o, 'stage', null); oculto(o, '_astr', true); oculto(o, '_acc', 0);
+    oculto(o, '_auto', true); oculto(o, '_w', 0); oculto(o, '_h', 0); oculto(o, '_desenho', null); oculto(o, '_medindo', false);
+    oculto(o, '_px', null); oculto(o, '_py', null); oculto(o, '_sig', ''); oculto(o, '_estado', null); oculto(o, '_livre', null); oculto(o, '_fase', 0);
+    Object.defineProperties(o, TAMANHO);
     return o;
   };
   function ligar(o, stage) { // entra num Stage (ou sai): vale para o objeto e para os filhos
-    o.stage = stage; o._acc = 0;
+    if (o.stage) o.stage._corpos = null;
+    if (stage) stage._corpos = null;
+    o.stage = stage; o._acc = 0; o._px = o._py = o._estado = o._livre = null; o._fase = 0; o.touching = nada();
     Object.keys(o.keyMatrix).forEach(function (k) { delete o.keyMatrix[k]; });
     if (stage) Object.keys(stage._apertadas).forEach(function (k) { o.keyMatrix[k] = true; });
     o.children.forEach(function (c) { ligar(c, stage); });
@@ -135,7 +357,8 @@
     }
     (function encher(o) {
       var n = feitos.get(o);
-      Object.keys(o).forEach(function (k) { if (k !== 'children' && k !== 'keyMatrix') n[k] = copia(o[k]); });
+      Object.keys(o).forEach(function (k) { if (k !== 'children' && k !== 'keyMatrix' && k !== 'touching' && !TAMANHO[k]) n[k] = copia(o[k]); });
+      n._auto = o._auto; n._w = o._w; n._h = o._h;
       o.children.forEach(function (c) { var m = feitos.get(c); n.children.push(m); m.parent = n; encher(c); });
     })(orig);
     return feitos.get(orig);
@@ -144,6 +367,213 @@
   function percorrer(o, f) { if (!o) return; f(o); o.children.slice().forEach(function (c) { percorrer(c, f); }); }
   function falhou(o, onde, e) { // um erro não derruba o resto nem se repete a cada quadro
     console.error('Asteroids Engine: erro em ' + onde + (o.name ? ' de "' + o.name + '"' : '') + ':', e);
+  }
+
+  // ---- gravidade ----
+  function matriz(o) { // das coordenadas dentro de o para as do Stage
+    var a = o.rotate * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), sx = o.scale * o.scaleX, sy = o.scale * o.scaleY;
+    var m = [c * sx, s * sx, -s * sy, c * sy, o.x, o.y];
+    return o.parent ? vezes(matriz(o.parent), m) : m;
+  }
+  function topo(o) { while (o.parent) o = o.parent; return o; }
+  function posicaoEm(alvo, o) { // onde está o alvo, nas coordenadas em que o x e o y de o são contados
+    if (alvo.parent === o.parent || topo(alvo) !== topo(o)) return [alvo.x, alvo.y];
+    var p = matriz(alvo), x = p[4], y = p[5];
+    if (!o.parent) return [x, y];
+    var m = matriz(o.parent), d = m[0] * m[3] - m[1] * m[2];
+    if (!d) return null;
+    x -= m[4]; y -= m[5];
+    return [(m[3] * x - m[2] * y) / d, (m[0] * y - m[1] * x) / d];
+  }
+  var SENTIDOS = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] }, avisouGrav = {};
+  // move o objeto e devolve o sentido da gravidade, nas coordenadas do pai (null se não houver)
+  function gravidade(o) {
+    var g = o.gravity, f = Number(o.gravityForce) || 0, modo = o.gravityMode, s = null, d = Infinity;
+    var constante = modo === null || modo === undefined || String(modo).trim().toLowerCase() === 'fixed';
+    if (g && g._astr) { // sentido: um vetor de tamanho 1 até o alvo, a d de distância
+      var p = g === o ? null : posicaoEm(g, o);
+      if (p) { var dx = p[0] - o.x, dy = p[1] - o.y; d = Math.hypot(dx, dy); s = d ? [dx / d, dy / d] : [0, 0]; }
+    } else if (g) {
+      var k = String(g).trim().toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(SENTIDOS, k)) s = SENTIDOS[k];
+      else if (k !== 'none' && !avisouGrav[k]) { avisouGrav[k] = true; console.warn('Asteroids Engine: gravity "' + k + '" não existe; use "top", "bottom", "left", "right", "none" ou um AstrObj.'); }
+    }
+    if (!s || constante) o.gravitySpeedX = o.gravitySpeedY = 0;
+    if (!s) return null;
+    var liquido = o.touching.liquid;
+    if (liquido) { o._fase += Math.PI / 45; f *= 0.35 + 0.6 * Math.sin(o._fase); } else o._fase = 0; // vai e volta a cada 90 quadros
+    if (constante) {
+      if (f >= d) { o.x = p[0]; o.y = p[1]; } // chegou: não passa do ponto
+      else { o.x += s[0] * f; o.y += s[1] * f; }
+      return s;
+    }
+    if (liquido) { o.gravitySpeedX *= 0.9; o.gravitySpeedY *= 0.9; } // resistência: a queda não ganha velocidade sem parar
+    o.gravitySpeedX += s[0] * f; o.gravitySpeedY += s[1] * f;
+    o.x += o.gravitySpeedX; o.y += o.gravitySpeedY;
+    return s;
+  }
+
+  // ---- estado da matéria e contato ----
+  // Cada corpo é um box, guardado como 4 pontos nas coordenadas do Stage. O movimento de um quadro é testado por
+  // inteiro (eixos separadores com varredura), então um objeto rápido não atravessa uma parede fina.
+  var FOLGA = 0.01, avisouEstado = {};
+  function nada() { return { top: null, bottom: null, left: null, right: null, liquid: null }; }
+  function estadoDe(o) {
+    for (var p = o; p; p = p.parent) {
+      var k = String(p.materialState || 'solid').trim().toLowerCase();
+      if (k === 'gaseous' || k === 'liquid') return k;
+      if (k !== 'solid' && !avisouEstado[k]) { avisouEstado[k] = true; console.warn('Asteroids Engine: materialState "' + k + '" não existe; use "solid", "gaseous" ou "liquid".'); }
+    }
+    return 'solid';
+  }
+  function dentro(a, o) { for (; a; a = a.parent) if (a === o) return true; return false; }
+  function pontosDe(o) { // os cantos do box do objeto (sem os filhos, que são corpos à parte)
+    var k, m;
+    if (o._auto) { k = areaDesenho(o); m = matriz(o); } else { // tamanho manual: a escala do objeto já está na medida
+      k = ocupa(o);
+      var a = o.rotate * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+      m = [c, s, -s, c, o.x, o.y]; if (o.parent) m = vezes(matriz(o.parent), m);
+    }
+    return tem(k) ? [leva(m, k.l, k.t), leva(m, k.r, k.t), leva(m, k.r, k.b), leva(m, k.l, k.b)] : null;
+  }
+  function limites(e) { var b = vazio(); e.p.forEach(function (q) { ponto(b, q[0], q[1]); }); e.b = b; }
+  function anda(e, x, y) { e.p.forEach(function (q) { q[0] += x; q[1] += y; }); e.b.l += x; e.b.r += x; e.b.t += y; e.b.b += y; }
+  function perto(a, b, f) { return a.l <= b.r + f && a.r >= b.l - f && a.t <= b.b + f && a.b >= b.t - f; }
+
+  // dois corpos, com a andando d. Devolve null (não se tocam), { t, n } (toca na fração t do caminho) ou
+  // { fundo, n } (já estão sobrepostos). n é a normal: a direção que afasta a de b
+  function contato(a, b, d) {
+    var entra = -Infinity, sai = Infinity, n = null, fundo = Infinity, nf = null, sobre = true;
+    var L = [[a.p[0], a.p[1]], [a.p[1], a.p[2]], [b.p[0], b.p[1]], [b.p[1], b.p[2]]];
+    for (var i = 0; i < 4; i++) {
+      var ex = L[i][1][1] - L[i][0][1], ey = L[i][0][0] - L[i][1][0], k = Math.hypot(ex, ey); if (k < 1e-9) continue;
+      ex /= k; ey /= k;
+      var a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity, j, v;
+      for (j = 0; j < 4; j++) {
+        v = a.p[j][0] * ex + a.p[j][1] * ey; if (v < a0) a0 = v; if (v > a1) a1 = v;
+        v = b.p[j][0] * ex + b.p[j][1] * ey; if (v < b0) b0 = v; if (v > b1) b1 = v;
+      }
+      v = d[0] * ex + d[1] * ey;
+      var g1 = b0 - a1, g2 = a0 - b1, te, tx, lado; // espaço livre de cada lado, neste eixo
+      if (g1 >= -FOLGA || g2 >= -FOLGA) {
+        sobre = false; lado = g1 >= g2 ? 1 : -1;
+        var g = lado > 0 ? g1 : g2, va = v * lado;
+        if (va <= 1e-9) return null; // parado ou se afastando neste eixo
+        te = Math.max(0, g / va); tx = (lado > 0 ? b1 - a0 : a1 - b0) / va;
+        if (te > entra) { entra = te; n = [-ex * lado, -ey * lado]; }
+      } else {
+        if (-g1 < fundo) { fundo = -g1; nf = [-ex, -ey]; }
+        if (-g2 < fundo) { fundo = -g2; nf = [ex, ey]; }
+        tx = v > 0 ? (b1 - a0) / v : v < 0 ? (a1 - b0) / -v : Infinity;
+      }
+      if (tx < sai) sai = tx;
+    }
+    if (sobre) return nf ? { fundo: fundo, n: nf } : null;
+    return n && entra <= 1 && entra < sai - 1e-9 ? { t: entra, n: n } : null;
+  }
+  var PARADO = [0, 0];
+
+  function parDe(a, b, sim) { // sobrepostos desde que surgiram: livres um do outro até se separarem
+    if (sim) { (a._livre = a._livre || new Set()).add(b); (b._livre = b._livre || new Set()).add(a); }
+    else { if (a._livre) a._livre.delete(b); if (b._livre) b._livre.delete(a); }
+  }
+  function menorLado(e) { return Math.min(Math.hypot(e.p[1][0] - e.p[0][0], e.p[1][1] - e.p[0][1]), Math.hypot(e.p[2][0] - e.p[1][0], e.p[2][1] - e.p[1][1])); }
+  function colocar(e, lista) { // corpo novo num lugar: quem já estava muito por cima dele não o empurra
+    lista.forEach(function (b) {
+      if (b === e || b.estado !== 'solid' || !perto(e.b, b.b, 0) || dentro(b.o, e.o) || dentro(e.o, b.o)) return;
+      var c = contato(e, b, PARADO);
+      if (c && c.fundo > Math.min(10, menorLado(e) / 4, menorLado(b) / 4)) parDe(e.o, b.o, true);
+    });
+  }
+  function corpos(stage) { // todos os corpos do Stage; refeita a cada quadro da tela e quando alguém entra ou sai
+    if (stage._corpos) return stage._corpos;
+    var lista = stage._corpos = [];
+    lista.liquido = false;
+    (function ver(o) {
+      var p = pontosDe(o);
+      if (p) { var e = { o: o, p: p, estado: estadoDe(o) }; limites(e); lista.push(e); if (e.estado === 'liquid') lista.liquido = true; }
+      if (o._auto) o.children.forEach(ver);
+    })(stage.root);
+    lista.forEach(function (e) {
+      if (e.o._estado === e.estado) return;
+      e.o._estado = e.estado;
+      if (e.estado === 'solid') colocar(e, lista);
+    });
+    return lista;
+  }
+  function liquidoEm(o) {
+    var lista = corpos(o.stage); if (!lista.liquido || estadoDe(o) !== 'solid') return null;
+    var meus = lista.filter(function (e) { return dentro(e.o, o); });
+    for (var i = 0; i < lista.length; i++) {
+      var b = lista[i]; if (b.estado !== 'liquid' || dentro(b.o, o) || dentro(o, b.o)) continue;
+      for (var j = 0; j < meus.length; j++) if (meus[j].estado === 'solid' && perto(meus[j].b, b.b, 0)) { var c = contato(meus[j], b, PARADO); if (c && c.fundo) return b.o; }
+    }
+    return null;
+  }
+
+  // leva o objeto da última posição válida até a atual, parando ou deslizando no que for sólido.
+  // grav: o sentido da gravidade, quando foi ela que moveu; num piso (até 45 graus), ela é anulada por inteiro
+  function mover(o, grav) {
+    var tx = o.x, ty = o.y, x0 = o._px, y0 = o._py;
+    o._px = tx; o._py = ty;
+    if (!o.parent || estadoDe(o) !== 'solid') { if (tx !== x0 || ty !== y0) o.stage._corpos = null; return; }
+    var a = o._auto ? areaDesenho(o) : null;
+    var sig = [o.rotate, o.scale, o.scaleX, o.scaleY].concat(o._auto ? (tem(a) ? [a.l, a.t, a.r, a.b] : []) : [o._w, o._h]).join();
+    var mudou = sig !== o._sig; o._sig = sig;
+    if (x0 === null) return;
+    if (tx === x0 && ty === y0 && !mudou) return;
+    var m = matriz(o.parent), det = m[0] * m[3] - m[1] * m[2]; if (!det) return;
+    var lista = corpos(o.stage), meus = lista.filter(function (e) { return dentro(e.o, o); });
+    if (!meus.length) return;
+    var refazer = function () { meus.forEach(function (e) { e.p = pontosDe(e.o) || e.p; limites(e); }); };
+    var d = [m[0] * (tx - x0) + m[2] * (ty - y0), m[1] * (tx - x0) + m[3] * (ty - y0)], longe = Math.hypot(d[0], d[1]);
+    var u = vazio();
+    meus.forEach(function (e) { ponto(u, e.b.l, e.b.t); ponto(u, e.b.r, e.b.b); });
+    if (longe > 100 && longe > 2 * Math.max(u.r - u.l, u.b - u.t)) { // mudou de lugar
+      refazer(); meus.forEach(function (e) { if (e.estado === 'solid') colocar(e, lista); });
+      return;
+    }
+    o.x = x0; o.y = y0; refazer(); // o corpo, já girado e com o tamanho novo, na posição de onde partiu
+    var ativos = meus.filter(function (e) { return e.estado === 'solid'; });
+    u = vazio(); ativos.forEach(function (e) { ponto(u, e.b.l, e.b.t); ponto(u, e.b.r, e.b.b); });
+    var outros = lista.filter(function (b) { return b.estado === 'solid' && perto(u, b.b, longe + 20) && !dentro(b.o, o) && !dentro(o, b.o); });
+    var W = [0, 0], bateu = false;
+    var avanca = function (x, y) { W[0] += x; W[1] += y; meus.forEach(function (e) { anda(e, x, y); }); };
+    var local = function (n) { // direção do Stage nas coordenadas do pai
+      var x = (m[3] * n[0] - m[2] * n[1]) / det, y = (m[0] * n[1] - m[1] * n[0]) / det, k = Math.hypot(x, y) || 1; return [x / k, y / k];
+    };
+    var encosta = function (n, b) { // registra o contato e tira da velocidade a parte que ia contra o outro; devolve true se for piso
+      var l = local(n), T = o.touching, v = o.gravitySpeedX * l[0] + o.gravitySpeedY * l[1], g;
+      bateu = true;
+      if (l[1] < -0.5) T.bottom = b; if (l[1] > 0.5) T.top = b; if (l[0] > 0.5) T.left = b; if (l[0] < -0.5) T.right = b;
+      var piso = !!grav && l[0] * grav[0] + l[1] * grav[1] < -0.7;
+      if (piso) { g = o.gravitySpeedX * grav[0] + o.gravitySpeedY * grav[1]; if (g > 0) { o.gravitySpeedX -= g * grav[0]; o.gravitySpeedY -= g * grav[1]; } }
+      else if (v < 0) { o.gravitySpeedX -= v * l[0]; o.gravitySpeedY -= v * l[1]; }
+      return piso;
+    };
+    for (var volta = 0; volta < 6; volta++) {
+      var melhor = null;
+      ativos.forEach(function (e) {
+        outros.forEach(function (b) {
+          var c = contato(e, b, d), livre = e.o._livre && e.o._livre.has(b.o);
+          if (livre) { if ((c && c.fundo) || contato(e, b, PARADO)) return; parDe(e.o, b.o, false); }
+          if (!c) return;
+          var t = c.fundo ? -c.fundo : c.t; // sobreposição (cresceu ou girou para dentro do outro) vem primeiro
+          if (!melhor || t < melhor.k) melhor = { k: t, c: c, b: b.o };
+        });
+      });
+      if (!melhor) { avanca(d[0], d[1]); break; }
+      var n = melhor.c.n, piso = encosta(n, melhor.b);
+      if (melhor.c.fundo) avanca(n[0] * melhor.c.fundo, n[1] * melhor.c.fundo);
+      else { avanca(d[0] * melhor.c.t, d[1] * melhor.c.t); d = [d[0] * (1 - melhor.c.t), d[1] * (1 - melhor.c.t)]; }
+      if (piso) { // sobra só o que não vinha da gravidade
+        var gx = m[0] * grav[0] + m[2] * grav[1], gy = m[1] * grav[0] + m[3] * grav[1], gk = Math.hypot(gx, gy) || 1, q = (d[0] * gx + d[1] * gy) / gk;
+        if (q > 0) d = [d[0] - q * gx / gk, d[1] - q * gy / gk];
+      }
+      var w = d[0] * n[0] + d[1] * n[1]; if (w < 0) d = [d[0] - w * n[0], d[1] - w * n[1]];
+    }
+    if (bateu) { o.x = x0 + (m[3] * W[0] - m[2] * W[1]) / det; o.y = y0 + (m[0] * W[1] - m[1] * W[0]) / det; } else { o.x = tx; o.y = ty; }
+    o._px = o.x; o._py = o.y;
   }
 
   // ---- lugares onde o Stage pode ficar ----
@@ -186,9 +616,9 @@
   window.createAstrStage = function (raiz, coordsystem, place) {
     if (!raiz || !raiz._astr) { console.error('createAstrStage: o primeiro argumento precisa ser um AstrObj, criado com newAstrObj().'); return null; }
     var stage = { root: raiz, left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
-    oculto(stage, '_apertadas', {});
+    oculto(stage, '_apertadas', {}); oculto(stage, '_corpos', null); oculto(stage, '_tela', 0); // _tela: quantas vezes a tela foi redesenhada
     var eixo = eixos(coordsystem), canvasInf = noCanvas(), vivo = true;
-    var lugar, cv, ctx, raf, antes, voltas = 0, controles = null, porCodigo = {}, porToque = {};
+    var lugar, cv, ctx, desenhar, raf, antes, voltas = 0, controles = null, porCodigo = {}, porToque = {};
 
     stage.remove = function () {
       if (!vivo) return; vivo = false;
@@ -216,7 +646,7 @@
       cv.className = 'astr-stage';
       cv.style.cssText = lugar.estilo + 'width:100%;height:100%;display:block;margin:0';
       lugar.el.insertBefore(cv, lugar.antes);
-      ctx = cv.getContext('2d');
+      ctx = cv.getContext('2d'); desenhar = medidor(ctx);
       ligar(raiz, stage);
       medir();
       window.addEventListener('keydown', desceu, true); window.addEventListener('keyup', subiu, true); window.addEventListener('blur', soltar);
@@ -241,21 +671,25 @@
       o._acc += q;
       while (o._acc >= 1 - 1e-6) {
         o._acc -= 1; o.currentFrame++;
+        if (o._px === null) { o._px = o.x; o._py = o.y; }
+        o.touching = nada(); o.touching.liquid = liquidoEm(o);
+        mover(o, gravidade(o));
         if (typeof o.onEnterFrame === 'function') {
           try { o.onEnterFrame(); } catch (e) { falhou(o, 'onEnterFrame', e); o.playing = false; return; }
         }
-        if (!o.playing || o.stage !== stage) return;
+        if (o.stage !== stage) return;
+        mover(o, null);
+        if (!o.playing) return;
       }
       o.children.slice().forEach(function (c) { avancar(c, dt); });
     }
     function pintar(o) {
       if (!o.visible || o.alpha <= 0) return;
       ctx.save();
-      ctx.translate(o.x, o.y); ctx.rotate(o.rotation * Math.PI / 180); ctx.scale(o.scale, o.scale); ctx.globalAlpha *= Math.min(1, o.alpha);
+      ctx.translate(o.x, o.y); ctx.rotate(o.rotate * Math.PI / 180); ctx.scale(o.scale * o.scaleX, o.scale * o.scaleY); ctx.globalAlpha *= Math.min(1, o.alpha);
       if (typeof o.draw === 'function') {
-        ctx.save(); ctx.beginPath();
-        try { o.draw(ctx); } catch (e) { falhou(o, 'draw', e); o.draw = null; }
-        ctx.restore();
+        var erro = desenhar(o);
+        if (erro) { falhou(o, 'draw', erro); o.draw = null; }
       }
       o.children.forEach(pintar);
       ctx.restore();
@@ -266,7 +700,7 @@
       if (!lugar.el.isConnected || (controles && !controles.win.isConnected)) { stage.remove(); return; } // fechar os controles encerra
       raf = requestAnimationFrame(quadro);
       var dt = Math.min(0.1, Math.max(0, agora - antes) / 1000); antes = agora;
-      medir();
+      medir(); stage._tela++; stage._corpos = null;
       if (!lugar.espera()) avancar(raiz, dt);
       if (!vivo) return;
       var k = (window.devicePixelRatio || 1) * Math.min(4, M.n), W = Math.round(M.W * k), H = Math.round(M.H * k);
@@ -274,7 +708,7 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
       ctx.setTransform(k * M.z, 0, 0, k * M.z, M.x * k, M.y * k);
       ctx.strokeStyle = ctx.fillStyle = getComputedStyle(lugar.el).color; // cor padrão: a do texto, para aparecer em qualquer tema
-      ctx.lineWidth = 2; ctx.lineJoin = ctx.lineCap = 'round'; ctx.globalAlpha = 1;
+      padroes(ctx);
       pintar(raiz);
       if (canvasInf && ++voltas % 20 === 0) janelaControles();
       if (controles) controles.pintar();

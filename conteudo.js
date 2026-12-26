@@ -1,0 +1,576 @@
+// Textos e exemplos da referência. Cada item vira um bloco da página: nome, ficha (tipo e valor inicial), texto e código.
+window.ASTR_ABERTURA = `let sol = newAstrObj();
+sol.draw = function (ctx) {
+  ctx.fillStyle = "#e8a317";
+  ctx.arc(0, 0, 24, 0, 7); ctx.fill();
+};
+
+let terra = newAstrObj();
+terra.x = 95;
+terra.draw = function (ctx) {
+  ctx.fillStyle = "#1f7ac8";
+  ctx.arc(0, 0, 11, 0, 7); ctx.fill();
+};
+terra.gravity = sol;              // o sol atrai a terra
+terra.gravityMode = "accelerate";
+terra.gravityForce = 0.03;
+terra.gravitySpeedY = 1.69;       // o empurrão que a põe em órbita
+sol.addChild(terra);
+
+let lua = newAstrObj();
+lua.draw = function (ctx) { ctx.arc(24, 0, 4, 0, 7); ctx.fill(); };
+lua.onEnterFrame = function () { this.rotate += 4; };
+terra.addChild(lua);              // a lua vai junto com a terra
+
+createAstrStage(sol, "center center");`;
+
+window.ASTR_REFERENCIA = [
+{ id: 'funcoes', titulo: 'Funções', texto: '<p>Três funções bastam: uma cria objetos, outra os copia e a terceira os põe na tela.</p>', itens: [
+{ nome: 'newAstrObj()', id: 'newAstrObj', ficha: 'Devolve um AstrObj novo. Não recebe parâmetros.',
+  texto: '<p>Cria um objeto com todas as propriedades descritas abaixo, nos valores iniciais. Você pode acrescentar as suas, como <code>vida</code> ou <code>velocidade</code>. Se der a ele um <code>name</code>, as mensagens de erro usarão esse nome.</p>',
+  codigo: `let caixa = newAstrObj();
+caixa.name = "caixa";
+caixa.velocidade = 2;            // uma propriedade sua
+
+caixa.draw = function (ctx) {
+  ctx.strokeRect(-20, -20, 40, 40);
+};
+caixa.onEnterFrame = function () {
+  this.rotate += this.velocidade;
+};
+
+createAstrStage(caixa, "center center");` },
+{ nome: 'cloneAstrObj(obj)', id: 'cloneAstrObj', ficha: 'Devolve uma cópia independente de obj.',
+  texto: '<p>A cópia começa com os valores que o original tem naquele momento, inclusive os filhos, as teclas e as suas propriedades. Depois disso, mudar um não altera o outro.</p><p>Arrays e objetos simples são copiados por inteiro. Funções e imagens são compartilhadas. A cópia nasce fora do palco: use <code>addChild</code>.</p>',
+  codigo: `let mundo = newAstrObj();
+
+let flor = newAstrObj();
+flor.draw = function (ctx) {
+  for (let i = 0; i < 5; i++) {
+    ctx.rotate(Math.PI * 2 / 5);
+    ctx.moveTo(22, 0);
+    ctx.arc(14, 0, 8, 0, 7);
+  }
+  ctx.stroke();
+};
+flor.onEnterFrame = function () { this.rotate += this.giro; };
+
+for (let i = -2; i <= 2; i++) {
+  let copia = cloneAstrObj(flor);
+  copia.x = i * 62;
+  copia.giro = i;                // cada cópia tem o seu
+  mundo.addChild(copia);
+}
+
+createAstrStage(mundo, "center center");` },
+{ nome: 'createAstrStage(obj, coordsystem, place)', id: 'createAstrStage', ficha: 'Cria o Stage, começa a rodar e devolve o Stage.',
+  texto: '<ul><li><code>obj</code>: o AstrObj que será a raiz.</li><li><code>coordsystem</code>: onde fica o ponto (0, 0). Combine <code>top</code>, <code>center</code> ou <code>bottom</code> com <code>left</code>, <code>center</code> ou <code>right</code>. Sem ele, <code>"top left"</code>.</li><li><code>place</code>: o elemento que recebe o Stage, como <code>"#meudiv"</code> ou <code>"#meudiv .jogo"</code>. Sem ele, a página toda.</li></ul><p>Só há um Stage por lugar: criar outro no mesmo elemento encerra o anterior. O elemento precisa ter altura; se não tiver, o engine usa 400 pixels e avisa no console.</p>',
+  codigo: `let marca = newAstrObj();
+marca.draw = function (ctx) {
+  ctx.moveTo(-60, 0); ctx.lineTo(60, 0);
+  ctx.moveTo(0, -60); ctx.lineTo(0, 60);
+  ctx.stroke();
+  ctx.font = "14px sans-serif";
+  ctx.fillText("(0, 0)", -52, -10);
+};
+
+// Troque por "top left", "center center"...
+createAstrStage(marca, "bottom right");
+
+// Numa página sua, para usar um div:
+// createAstrStage(marca, "center center", "#meudiv");` }
+] },
+
+{ id: 'forma', titulo: 'AstrObj: posição e forma', texto: '<p>Basta atribuir um valor: na próxima atualização da tela, o objeto já aparece assim. Tudo é relativo ao pai, então mover, girar ou ampliar um objeto leva junto o que está dentro dele.</p>', itens: [
+{ nome: 'x, y', id: 'x', ficha: 'Número. Começam em 0.',
+  texto: '<p>A posição, a partir do (0, 0) do pai. Na raiz, a partir do (0, 0) do Stage.</p>',
+  codigo: `let barco = newAstrObj();
+barco.draw = function (ctx) {
+  ctx.moveTo(-40, 0); ctx.lineTo(40, 0);
+  ctx.lineTo(25, 20); ctx.lineTo(-25, 20);
+  ctx.closePath(); ctx.stroke();
+};
+barco.onEnterFrame = function () {
+  this.x = Math.sin(this.currentFrame / 40) * 90;
+};
+
+let bandeira = newAstrObj();
+bandeira.x = 0;                  // relativo ao barco
+bandeira.y = -40;
+bandeira.draw = function (ctx) {
+  ctx.fillStyle = "#c8161d";
+  ctx.fillRect(0, 0, 26, 16);
+  ctx.moveTo(0, 0); ctx.lineTo(0, 40); ctx.stroke();
+};
+barco.addChild(bandeira);        // vai junto
+
+createAstrStage(barco, "center center");` },
+{ nome: 'rotate', id: 'rotate', ficha: 'Graus, no sentido horário. Começa em 0.',
+  texto: '<p>Gira o objeto em torno do próprio (0, 0). Para girar em torno de um canto, desenhe com o canto no (0, 0). As funções <code>Math.cos</code> e <code>Math.sin</code> usam radianos: multiplique por <code>Math.PI / 180</code>.</p>',
+  codigo: `let relogio = newAstrObj();
+relogio.draw = function (ctx) {
+  ctx.arc(0, 0, 80, 0, 7); ctx.stroke();
+};
+
+function ponteiro(tamanho, passo) {
+  let p = newAstrObj();
+  p.draw = function (ctx) {      // a ponta de baixo fica no (0, 0)
+    ctx.moveTo(0, 0); ctx.lineTo(0, -tamanho); ctx.stroke();
+  };
+  p.onEnterFrame = function () { this.rotate += passo; };
+  relogio.addChild(p);
+}
+ponteiro(70, 3);
+ponteiro(45, 0.25);
+
+createAstrStage(relogio, "center center");` },
+{ nome: 'scale', id: 'scale', ficha: 'Número. Começa em 1.',
+  texto: '<p>Amplia (acima de 1) ou reduz (abaixo de 1) por igual, na largura e na altura. As linhas engrossam junto.</p>',
+  codigo: `let coracao = newAstrObj();
+coracao.draw = function (ctx) {
+  ctx.fillStyle = "#c8161d";
+  ctx.moveTo(0, 40);
+  ctx.bezierCurveTo(-60, 0, -40, -45, 0, -18);
+  ctx.bezierCurveTo(40, -45, 60, 0, 0, 40);
+  ctx.fill();
+};
+coracao.onEnterFrame = function () {
+  this.scale = 1.2 + Math.sin(this.currentFrame / 8) * 0.2;
+};
+
+createAstrStage(coracao, "center center");` },
+{ nome: 'scaleX, scaleY', id: 'scaleX', ficha: 'Número. Começam em 1.',
+  texto: '<p>Deformam só a largura ou só a altura, e multiplicam o <code>scale</code>. Um valor negativo espelha: <code>scaleX = -1</code> faz um personagem olhar para o outro lado sem precisar de outro desenho.</p>',
+  codigo: `let bola = newAstrObj();
+bola.y = -60;
+bola.velocidade = 0;
+bola.draw = function (ctx) {     // o (0, 0) é a base da bola
+  ctx.arc(0, -25, 25, 0, 7); ctx.fill();
+};
+bola.onEnterFrame = function () {
+  this.velocidade += 0.4;
+  this.y += this.velocidade;
+  if (this.y > 80) { this.y = 80; this.velocidade = -10.5; }
+
+  let amasso = Math.max(0, this.y - 50) / 30;
+  this.scaleX = 1 + amasso * 0.4;
+  this.scaleY = 1 - amasso * 0.4;
+};
+
+createAstrStage(bola, "center center");` },
+{ nome: 'alpha', id: 'alpha', ficha: 'De 0 (transparente) a 1 (opaco). Começa em 1.',
+  texto: '<p>A opacidade do objeto. Multiplica a dos filhos: com 0.5 no pai e 0.5 no filho, o filho aparece com 0.25.</p>',
+  codigo: `let mundo = newAstrObj();
+for (let i = 1; i <= 5; i++) {
+  let q = newAstrObj();
+  q.x = -150 + i * 50;
+  q.alpha = i / 5;
+  q.draw = function (ctx) { ctx.fillRect(-20, -20, 40, 40); };
+  mundo.addChild(q);
+}
+createAstrStage(mundo, "center center");` },
+{ nome: 'visible', id: 'visible', ficha: 'true ou false. Começa em true.',
+  texto: '<p>Com <code>false</code>, o objeto e o que está dentro dele somem da tela, mas continuam funcionando: <code>onEnterFrame</code>, teclas, gravidade e contato. Uma parede invisível ainda barra. Para que não barre, use também <code>materialState = "gaseous"</code>.</p>',
+  codigo: `let farol = newAstrObj();
+farol.framerate = 2;             // 2 quadros por segundo
+farol.draw = function (ctx) {
+  ctx.fillStyle = "#c8161d";
+  ctx.arc(0, 0, 40, 0, 7); ctx.fill();
+};
+farol.onEnterFrame = function () {   // continua rodando invisível
+  this.visible = !this.visible;
+};
+createAstrStage(farol, "center center");` }
+] },
+
+{ id: 'tamanho', titulo: 'AstrObj: tamanho', texto: '<p>O engine mede o que você desenha. Esses valores informam o tamanho; mudá-los não deforma o objeto.</p>', itens: [
+{ nome: 'width, height', id: 'width', ficha: 'Número. Calculados pelo engine enquanto autosize for true.',
+  texto: '<p>O tamanho do box do objeto: o que o <code>draw</code> desenha mais os filhos visíveis. Já inclui a escala e a espessura das linhas. É medido nos eixos do objeto, então girar não o altera. Fica disponível mesmo antes de o objeto entrar no palco.</p><p>Para medir, o engine às vezes chama o <code>draw</code> fora da tela. Por isso, o <code>draw</code> deve só desenhar; a lógica fica no <code>onEnterFrame</code>.</p>',
+  codigo: `let bola = newAstrObj();
+bola.vx = 2.5; bola.vy = 2;
+bola.draw = function (ctx) { ctx.arc(0, 0, 18, 0, 7); ctx.fill(); };
+
+bola.onEnterFrame = function () {
+  this.x += this.vx;
+  this.y += this.vy;
+  let s = this.stage;            // quica exatamente na borda
+  if (this.x + this.width / 2 > s.right || this.x - this.width / 2 < s.left) this.vx *= -1;
+  if (this.y + this.height / 2 > s.bottom || this.y - this.height / 2 < s.top) this.vy *= -1;
+};
+
+createAstrStage(bola, "center center");` },
+{ nome: 'autosize', id: 'autosize', ficha: 'true ou false. Começa em true.',
+  texto: '<p>Com <code>false</code>, <code>width</code> e <code>height</code> passam a ser seus: começam nos últimos valores medidos e só mudam quando você atribuir outros. O box manual fica centrado no desenho e é ele que vale no contato entre sólidos. Serve para dar a um personagem uma área de contato menor que o desenho.</p><p>Atribuir <code>width</code> com <code>autosize</code> ligado não tem efeito, e um aviso aparece no console.</p>',
+  codigo: `let mundo = newAstrObj();
+
+let chao = newAstrObj();
+chao.y = 80;
+chao.draw = function (ctx) { ctx.strokeRect(-140, -8, 280, 16); };
+mundo.addChild(chao);
+
+function arvore(x) {
+  let a = newAstrObj();
+  a.x = x; a.y = -60;
+  a.gravity = "bottom"; a.gravityForce = 2;
+  a.draw = function (ctx) { ctx.arc(0, 0, 30, 0, 7); ctx.stroke(); };
+  mundo.addChild(a);
+  return a;
+}
+arvore(-60);                     // box medido: 62 x 62
+
+let menor = arvore(60);
+menor.autosize = false;
+menor.height = 20;               // afunda: só 20 de altura contam
+
+createAstrStage(mundo, "center center");` },
+{ nome: 'box', id: 'box', ficha: 'Objeto com left, top, right e bottom. Só para leitura.',
+  texto: '<p>Onde o box fica em relação ao (0, 0) do objeto. <code>width</code> diz o tamanho; <code>box</code> diz a posição. Faz diferença quando o desenho não está centrado: <code>box.right - box.left</code> é igual a <code>width</code>.</p>',
+  codigo: `let peixe = newAstrObj();
+peixe.draw = function (ctx) {    // desenhado todo à direita do (0, 0)
+  ctx.ellipse(60, 0, 40, 20, 0, 0, 7);
+  ctx.moveTo(22, 0); ctx.lineTo(0, -18); ctx.lineTo(0, 18);
+  ctx.closePath(); ctx.stroke();
+};
+
+let moldura = newAstrObj();
+moldura.materialState = "gaseous";
+moldura.draw = function (ctx) {
+  let b = peixe.box;
+  ctx.strokeStyle = "#c8161d";
+  ctx.setLineDash([4, 5]);
+  ctx.strokeRect(b.left, b.top, b.right - b.left, b.bottom - b.top);
+  ctx.fillStyle = "#c8161d";
+  ctx.fillRect(-3, -3, 6, 6);    // o (0, 0) do peixe
+};
+
+let mundo = newAstrObj();
+mundo.addChild(peixe);
+mundo.addChild(moldura);
+createAstrStage(mundo, "center center");` }
+] },
+
+{ id: 'tempo', titulo: 'AstrObj: tempo e desenho', texto: '<p>Cada objeto tem o próprio ritmo. O <code>onEnterFrame</code> decide o que acontece; o <code>draw</code> mostra.</p>', itens: [
+{ nome: 'onEnterFrame()', id: 'onEnterFrame', ficha: 'Função. Começa em null.',
+  texto: '<p>Roda uma vez a cada quadro do objeto. Dentro dela, <code>this</code> é o próprio objeto. Use <code>function () { }</code>: numa função de seta (<code>() =&gt; { }</code>), <code>this</code> não aponta para o objeto.</p>',
+  codigo: `let bola = newAstrObj();
+bola.draw = function (ctx) { ctx.arc(0, 0, 14, 0, 7); ctx.fill(); };
+
+bola.onEnterFrame = function () {
+  let t = this.currentFrame / 30;
+  this.x = Math.cos(t) * 100;
+  this.y = Math.sin(t * 2) * 50;
+};
+
+createAstrStage(bola, "center center");` },
+{ nome: 'draw(ctx)', id: 'draw', ficha: 'Função. Começa em null.',
+  texto: '<p>Desenha o objeto. O (0, 0) do desenho é a posição do objeto. <code>ctx</code> é o contexto 2D do <code>&lt;canvas&gt;</code>, com os comandos de sempre: <code>moveTo</code>, <code>lineTo</code>, <code>arc</code>, <code>fillRect</code>, <code>fillText</code>, <code>drawImage</code>.</p><p>A cada chamada, o caminho começa vazio (não precisa de <code>beginPath</code>), a linha tem 2 de espessura e a cor é a do texto da página. O que você mudar no <code>ctx</code> não afeta os outros objetos.</p><p>Um objeto sem <code>draw</code> é só um grupo.</p>',
+  codigo: `let casa = newAstrObj();
+casa.draw = function (ctx) {
+  ctx.fillStyle = "#1f7ac8";
+  ctx.fillRect(-40, 0, 80, 60);  // parede
+
+  ctx.moveTo(-55, 0);            // telhado
+  ctx.lineTo(0, -50);
+  ctx.lineTo(55, 0);
+  ctx.closePath();
+  ctx.fillStyle = "#c8161d";
+  ctx.fill();
+
+  ctx.font = "16px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fff";
+  ctx.fillText("casa", 0, 36);
+};
+createAstrStage(casa, "center center");` },
+{ nome: 'framerate', id: 'framerate', ficha: 'Quadros por segundo, ou null. Começa em null.',
+  texto: '<p>Com <code>null</code>, o objeto usa o framerate da raiz; na raiz, <code>null</code> vale 60. Cada objeto pode ter o seu.</p>',
+  codigo: `let mundo = newAstrObj();
+[60, 12, 4].forEach(function (fps, i) {
+  let q = newAstrObj();
+  q.x = (i - 1) * 100;
+  q.framerate = fps;
+  q.draw = function (ctx) { ctx.strokeRect(-25, -25, 50, 50); };
+  q.onEnterFrame = function () { this.rotate += 90 / fps; };
+  mundo.addChild(q);             // giram na mesma velocidade,
+});                              // com suavidade diferente
+createAstrStage(mundo, "center center");` },
+{ nome: 'currentFrame', id: 'currentFrame', ficha: 'Número. Começa em 0.',
+  texto: '<p>Quantos quadros o objeto já rodou. Serve de relógio para animações e para marcar tempo: a 60 quadros por segundo, <code>currentFrame === 180</code> são 3 segundos.</p>',
+  codigo: `let contador = newAstrObj();
+contador.draw = function (ctx) {
+  ctx.font = "bold 48px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(Math.floor(this.currentFrame / 60) + " s", 0, 16);
+};
+createAstrStage(contador, "center center");` },
+{ nome: 'play(), pause()', id: 'play', ficha: 'Funções. A propriedade playing diz se está rodando.',
+  texto: '<p><code>pause()</code> para o objeto <strong>e tudo o que está dentro dele</strong>; <code>play()</code> continua de onde parou. Pausar a raiz pausa o jogo. Um objeto pausado continua na tela e ainda barra os sólidos que encostam nele.</p>',
+  codigo: `let helice = newAstrObj();
+helice.draw = function (ctx) {
+  ctx.moveTo(-70, 0); ctx.lineTo(70, 0); ctx.stroke();
+};
+helice.onEnterFrame = function () { this.rotate += 6; };
+
+let mundo = newAstrObj();
+mundo.addChild(helice);
+mundo.keyAction("space", function () {
+  if (helice.playing) helice.pause();
+  else helice.play();
+}, "pausa");
+
+createAstrStage(mundo, "center center");` }
+] },
+
+{ id: 'arvore', titulo: 'AstrObj: objetos dentro de objetos', texto: '<p>Os atores do jogo entram no palco quando são colocados dentro da raiz, ou dentro de algo que já está nela.</p>', itens: [
+{ nome: 'addChild(obj), removeChild(obj)', id: 'addChild', ficha: 'Funções. Devolvem o objeto, ou null se não der certo.',
+  texto: '<p><code>addChild</code> põe um objeto dentro deste, por cima dos que já estão. Se ele estava em outro pai, muda de lugar. <code>removeChild</code> tira; o objeto continua existindo e pode voltar.</p>',
+  codigo: `let mundo = newAstrObj();
+
+mundo.onEnterFrame = function () {
+  if (this.currentFrame % 10 !== 0) return;
+  let bolha = newAstrObj();
+  bolha.materialState = "gaseous";
+  bolha.x = Math.random() * 240 - 120;
+  bolha.y = 110;
+  bolha.draw = function (ctx) { ctx.arc(0, 0, 10, 0, 7); ctx.stroke(); };
+  bolha.onEnterFrame = function () {
+    this.y -= 2;
+    this.alpha = 1 - this.currentFrame / 110;
+    if (this.currentFrame > 100) this.parent.removeChild(this);
+  };
+  this.addChild(bolha);
+};
+
+createAstrStage(mundo, "center center");` },
+{ nome: 'children, parent, stage', id: 'children', ficha: 'children é um array; parent e stage são null fora do palco.',
+  texto: '<p><code>children</code> lista os filhos, na ordem em que são desenhados. <code>parent</code> é o objeto que contém este. <code>stage</code> é o Stage em que ele está. Leia essas propriedades; para mudar a árvore, use <code>addChild</code> e <code>removeChild</code>.</p>',
+  codigo: `let fila = newAstrObj();
+for (let i = 0; i < 6; i++) {
+  let p = newAstrObj();
+  p.x = i * 45 - 112;
+  p.draw = function (ctx) { ctx.arc(0, 0, 14, 0, 7); ctx.fill(); };
+  fila.addChild(p);
+}
+fila.onEnterFrame = function () {
+  let t = this.currentFrame;
+  this.children.forEach(function (p, i) {
+    p.y = Math.sin(t / 15 + i * 0.7) * 40;
+  });
+};
+createAstrStage(fila, "center center");` }
+] },
+
+{ id: 'teclado', titulo: 'AstrObj: teclado', texto: '<p>Há dois jeitos de usar uma tecla. Para <strong>enquanto estiver apertada</strong> (andar, acelerar), consulte <code>keyMatrix</code>. Para <strong>uma vez a cada aperto</strong> (pular, atirar), use <code>keyAction</code>.</p><p>Os nomes são em minúsculas: letras e números como estão no teclado, mais <code>space</code>, <code>up</code>, <code>down</code>, <code>left</code>, <code>right</code>, <code>enter</code>, <code>escape</code> e <code>shift</code>.</p>', itens: [
+{ nome: 'keyMatrix', id: 'keyMatrix', ficha: 'Objeto. Uma propriedade true para cada tecla apertada agora.',
+  texto: '<p>Várias teclas podem estar apertadas ao mesmo tempo. Declare com <code>keyAction</code> as teclas que usar aqui: no Canvas Infinito, só as declaradas são capturadas.</p>',
+  codigo: `let nave = newAstrObj();
+nave.draw = function (ctx) {
+  ctx.moveTo(17, 0); ctx.lineTo(-12, -10);
+  ctx.lineTo(-7, 0); ctx.lineTo(-12, 10);
+  ctx.closePath(); ctx.stroke();
+};
+nave.keyAction("a", null, "gira");      // null: só declara
+nave.keyAction("d", null, "gira");
+nave.keyAction("w", null, "avança");
+
+nave.onEnterFrame = function () {
+  if (this.keyMatrix.a) this.rotate -= 4;
+  if (this.keyMatrix.d) this.rotate += 4;
+  if (this.keyMatrix.w) {               // pode ser junto com a e d
+    this.x += Math.cos(this.rotate * Math.PI / 180) * 3;
+    this.y += Math.sin(this.rotate * Math.PI / 180) * 3;
+  }
+};
+createAstrStage(nave, "center center");` },
+{ nome: 'keyAction(tecla, função, rótulo)', id: 'keyAction', ficha: 'Função. Devolve o próprio objeto.',
+  texto: '<ul><li><code>tecla</code>: o nome da tecla, ou uma combinação como <code>"w+space"</code>.</li><li><code>função</code>: roda uma vez a cada aperto, com <code>this</code> = o objeto. Com <code>null</code>, a tecla é só declarada.</li><li><code>rótulo</code>: o texto que aparece na janela de controles do Canvas Infinito.</li></ul><p>Uma <strong>ação conjunta</strong> roda no lugar da ação da tecla que completou a combinação. Teclas sem combinação registrada agem cada uma por si.</p>',
+  codigo: `let placar = newAstrObj();
+placar.texto = "aperte uma tecla";
+placar.draw = function (ctx) {
+  ctx.font = "20px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(this.texto, 0, 6);
+};
+placar.keyAction("a", function () { this.texto = "soco"; }, "soco");
+placar.keyAction("s", function () { this.texto = "chute"; }, "chute");
+placar.keyAction("a+s", function () {
+  this.texto = "golpe especial!";       // as duas juntas
+}, "especial");
+
+createAstrStage(placar, "center center");` }
+] },
+
+{ id: 'gravidade', titulo: 'AstrObj: gravidade', texto: '<p>A gravidade desloca o objeto sozinha, a cada quadro, dentro do pai. Se o pai também se move, os dois movimentos se somam.</p>', itens: [
+{ nome: 'gravity', id: 'gravity', ficha: 'null, "none", "top", "bottom", "left", "right" ou um AstrObj. Começa em null.',
+  texto: '<p>Para onde o objeto é puxado. Com outro AstrObj, ele é atraído para a posição desse objeto, mesmo que os dois estejam em pais diferentes. Só faz efeito com <code>gravityForce</code> diferente de 0.</p>',
+  codigo: `let mundo = newAstrObj();
+
+let isca = newAstrObj();
+isca.materialState = "gaseous";
+isca.draw = function (ctx) {
+  ctx.fillStyle = "#c8161d";
+  ctx.arc(0, 0, 7, 0, 7); ctx.fill();
+};
+isca.onEnterFrame = function () {
+  this.x = Math.cos(this.currentFrame / 50) * 110;
+  this.y = Math.sin(this.currentFrame / 35) * 70;
+};
+mundo.addChild(isca);
+
+let peixe = newAstrObj();
+peixe.gravity = isca;            // persegue a isca
+peixe.gravityForce = 1.5;
+peixe.draw = function (ctx) { ctx.ellipse(0, 0, 16, 9, 0, 0, 7); ctx.stroke(); };
+mundo.addChild(peixe);
+
+createAstrStage(mundo, "center center");` },
+{ nome: 'gravityForce', id: 'gravityForce', ficha: 'Número. Começa em 0.',
+  texto: '<p>A intensidade. No modo constante, é quanto o objeto anda por quadro; com aceleração, é quanto a velocidade aumenta por quadro. Um valor negativo inverte o sentido: afasta em vez de atrair.</p>',
+  codigo: `let elevador = newAstrObj();     // o pai sobe
+elevador.y = 90;
+elevador.gravity = "top";
+elevador.gravityForce = 1;
+elevador.draw = function (ctx) { ctx.strokeRect(-60, -40, 120, 80); };
+elevador.onEnterFrame = function () { if (this.y < -90) this.y = 90; };
+
+let bola = newAstrObj();         // o filho desce dentro dele
+bola.y = -28;
+bola.gravity = "bottom";
+bola.gravityForce = 0.4;
+bola.draw = function (ctx) { ctx.arc(0, 0, 10, 0, 7); ctx.fill(); };
+bola.onEnterFrame = function () { if (this.y > 28) this.y = -28; };
+elevador.addChild(bola);
+
+let mundo = newAstrObj();
+mundo.addChild(elevador);
+createAstrStage(mundo, "center center");` },
+{ nome: 'gravityMode', id: 'gravityMode', ficha: 'null ou "fixed" para constante; qualquer outro valor para aceleração. Começa em null.',
+  texto: '<p>No modo constante, o objeto anda sempre na mesma velocidade e, atraído por outro, para ao chegar. Com aceleração, ganha velocidade e, atraído por outro, passa do ponto e volta, ou entra em órbita.</p>',
+  codigo: `let mundo = newAstrObj();
+function pedra(x, modo, forca) {
+  let p = newAstrObj();
+  p.x = x; p.y = -100;
+  p.gravity = "bottom";
+  p.gravityMode = modo;
+  p.gravityForce = forca;
+  p.draw = function (ctx) {
+    ctx.arc(0, 0, 14, 0, 7); ctx.fill();
+    ctx.font = "14px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(modo, 0, -22);
+  };
+  p.onEnterFrame = function () {
+    if (this.y > 140) { this.y = -100; this.gravitySpeedY = 0; }
+  };
+  mundo.addChild(p);
+}
+pedra(-70, "fixed", 3);
+pedra(70, "accelerate", 0.15);
+createAstrStage(mundo, "center center");` },
+{ nome: 'gravitySpeedX, gravitySpeedY', id: 'gravitySpeedX', ficha: 'Número, em unidades por quadro. Começam em 0.',
+  texto: '<p>A velocidade acumulada no modo com aceleração. Você pode ler e alterar: <code>gravitySpeedY = -8</code> é um pulo. O engine zera a parte que bate numa superfície. Com <code>gravityForce = 0</code>, o objeto segue na velocidade em que estava. Sem <code>gravity</code>, ou no modo constante, elas voltam a 0.</p>',
+  codigo: `let mundo = newAstrObj();
+let chao = newAstrObj();
+chao.y = 90;
+chao.draw = function (ctx) { ctx.strokeRect(-140, -8, 280, 16); };
+mundo.addChild(chao);
+
+let heroi = newAstrObj();
+heroi.gravity = "bottom";
+heroi.gravityMode = "accelerate";
+heroi.gravityForce = 0.5;
+heroi.draw = function (ctx) { ctx.fillRect(-10, -16, 20, 32); };
+heroi.keyAction("space", function () {
+  if (this.touching.bottom) this.gravitySpeedY = -10;
+}, "pula");
+mundo.addChild(heroi);
+
+createAstrStage(mundo, "center center");` }
+] },
+
+{ id: 'materia', titulo: 'AstrObj: matéria e contato', texto: '<p>Define o que acontece quando dois objetos se encontram. <strong>Todo objeto nasce sólido</strong>: tiros, moedas e enfeites precisam ser marcados como <code>"gaseous"</code>.</p>', itens: [
+{ nome: 'materialState', id: 'materialState', ficha: '"solid", "gaseous" ou "liquid". Começa em "solid".',
+  texto: '<ul><li><strong>Sólido com sólido:</strong> o movimento é barrado. O objeto desliza pela superfície, e a gravidade é anulada. Em rampas de até 45 graus ele fica parado; nas mais íngremes, escorrega.</li><li><strong>Gasoso:</strong> atravessa e é atravessado, sem efeito.</li><li><strong>Sólido no líquido:</strong> atravessa, mas a gravidade oscila: afunda um pouco, boia um pouco.</li></ul><p>O contato usa o box, girado com o objeto. Um pai e o que está dentro dele não colidem entre si. Num grupo sem <code>draw</code>, quem colide são os filhos. <code>"gaseous"</code> e <code>"liquid"</code> valem também para o que estiver dentro do objeto.</p><p>Quem nasce sobreposto a outro só passa a colidir com ele depois de sair. Um salto de mais de 100 unidades num quadro (e do dobro do tamanho do objeto) conta como mudança de lugar, e não é barrado no caminho.</p>',
+  codigo: `let mundo = newAstrObj();
+function coluna(x, estado, cor) {
+  let piso = newAstrObj();
+  piso.x = x; piso.y = 50;
+  piso.materialState = estado;
+  piso.draw = function (ctx) {
+    ctx.fillStyle = cor;
+    ctx.fillRect(-35, -40, 70, 100);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+    ctx.font = "13px sans-serif";
+    ctx.fillText(estado, 0, 45);
+  };
+  mundo.addChild(piso);
+
+  let bola = newAstrObj();
+  bola.x = x; bola.y = -90;
+  bola.gravity = "bottom"; bola.gravityForce = 1.5;
+  bola.draw = function (ctx) { ctx.arc(0, 0, 11, 0, 7); ctx.fill(); };
+  bola.onEnterFrame = function () { if (this.y > 140) this.y = -90; };
+  mundo.addChild(bola);
+}
+coluna(-90, "solid", "#6b6860");
+coluna(0, "gaseous", "#d9a441");
+coluna(90, "liquid", "#3b8eea");
+createAstrStage(mundo, "center center");` },
+{ nome: 'touching', id: 'touching', ficha: 'Objeto com top, bottom, left, right e liquid. Cada um é um AstrObj ou null.',
+  texto: '<p>Em que o objeto encostou no último quadro, e de que lado. Um lado só é preenchido quando houve movimento contra ele: um objeto parado ao lado de uma parede não a está tocando. <code>touching.liquid</code> é o líquido em que ele está.</p>',
+  codigo: `let mundo = newAstrObj();
+function bloco(x, y, l, a) {
+  let b = newAstrObj();
+  b.x = x; b.y = y;
+  b.draw = function (ctx) { ctx.strokeRect(-l / 2, -a / 2, l, a); };
+  mundo.addChild(b);
+}
+bloco(0, 90, 280, 16);
+bloco(-132, 0, 16, 160);
+bloco(132, 0, 16, 160);
+
+let robo = newAstrObj();
+robo.vx = 2;
+robo.gravity = "bottom"; robo.gravityForce = 3;
+robo.draw = function (ctx) { ctx.fillRect(-14, -14, 28, 28); };
+robo.onEnterFrame = function () {
+  this.x += this.vx;
+  if (this.touching.right) this.vx = -2;    // bateu: volta
+  if (this.touching.left) this.vx = 2;
+};
+mundo.addChild(robo);
+createAstrStage(mundo, "center center");` }
+] },
+
+{ id: 'stage', titulo: 'Stage', texto: '<p>O Stage é devolvido por <code>createAstrStage</code>, e todo objeto que está nele o alcança por <code>this.stage</code>.</p>', itens: [
+{ nome: 'left, right, top, bottom, width, height', id: 'stage-medidas', ficha: 'Número. Só para leitura.',
+  texto: '<p>A parte visível agora, nas coordenadas do Stage. Mudam quando a janela é redimensionada e, no Canvas Infinito, com o pan e o zoom. Use-as em vez de números fixos para o jogo caber em qualquer tela.</p>',
+  codigo: `let mundo = newAstrObj();
+let cometa = newAstrObj();
+cometa.draw = function (ctx) {
+  ctx.arc(0, 0, 10, 0, 7); ctx.fill();
+  ctx.moveTo(-14, 0); ctx.lineTo(-60, 0); ctx.stroke();
+};
+cometa.onEnterFrame = function () {
+  this.x += 4;
+  if (this.x > this.stage.right + 60) {    // saiu: volta do outro lado
+    this.x = this.stage.left - 60;
+    this.y = (Math.random() - 0.5) * this.stage.height * 0.8;
+  }
+};
+mundo.addChild(cometa);
+createAstrStage(mundo, "center center");` },
+{ nome: 'root', id: 'stage-root', ficha: 'O AstrObj raiz. Só para leitura.',
+  texto: '<p>O objeto que foi colocado como raiz. É um atalho para acrescentar algo ao jogo a partir de qualquer objeto: <code>this.stage.root.addChild(tiro)</code>.</p>' },
+{ nome: 'remove()', id: 'stage-remove', ficha: 'Função.',
+  texto: '<p>Encerra o Stage: para os quadros, solta o teclado e tira o <code>&lt;canvas&gt;</code> da página. Os objetos continuam existindo e podem ir para outro Stage.</p>',
+  codigo: `let bola = newAstrObj();
+bola.draw = function (ctx) {
+  ctx.arc(0, 0, 30, 0, 7); ctx.fill();
+};
+bola.onEnterFrame = function () {
+  this.scale -= 0.005;
+  if (this.scale <= 0.1) palco.remove();   // acabou
+};
+let palco = createAstrStage(bola, "center center");` }
+] }
+];
