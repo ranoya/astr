@@ -4,7 +4,7 @@
 // Motor pequeno para jogos e experimentos 2D na web. O mesmo arquivo funciona numa página avulsa e
 // dentro do Canvas Infinito: ele percebe onde está, e o código do jogo não muda.
 //
-//   <script src="asteroids-engine.js"></script>
+//   <script src="https://astr2dengine.vercel.app/asteroids.js"><\/script>
 //
 //   let nave = newAstrObj();
 //   nave.draw = function (ctx) { ctx.strokeRect(-10, -10, 20, 20); };
