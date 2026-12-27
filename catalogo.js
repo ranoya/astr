@@ -20,5 +20,10 @@ window.ASTR_EXEMPLOS = [
     id: 'blackfox', titulo: 'BlackFox (em construção)', arquivo: 'blackfox.js',
     texto: 'Um jogo de nave visto de cima, com superfícies sólidas e sombras. Capture os losangos laranja para juntar até cinco drones: a formação e o tiro mudam a cada um. O terreno e as nuvens são gerados ao acaso, e o mundo dá a volta: o lado direito se liga ao esquerdo. O som de fundo é uma máquina que se monta sozinha a cada partida. De tempos em tempos surge a nave master, que se parte em seis, ou o behemoth, cujos três raios varrem a tela. No cenário, há vulcões em erupção e tempestades elétricas, que destroem os dois lados. Sete temas de cor, nas opções. Mostra camadas de desenho, um cenário sem fim e a tela que acompanha a nave com um pequeno atraso.',
     usa: ['draw', 'follow', 'addPanel', 'keyMatrix', 'playMusic', 'playSound']
+  },
+  {
+    id: 'justa', titulo: 'Battle Ostrichs', arquivo: 'justa.js',
+    texto: 'Cavaleiros montados em aves duelam sobre um lago de lava: a versão vetorial de um clássico, o Joust. Cada toque no espaço é uma batida de asas, e no choque vence a lança mais alta. O vencido vira um ovo, que é preciso recolher antes que choque. Há fases de bônus, um pterodáctilo a cada sete fases concluídas e uma serpente que ataca quem voa baixo. As plataformas são sorteadas a cada fase. Quatro temas: Medieval, inspirado nas margens dos manuscritos, Pixel Art, Doodle e PixelJunk. Mostra uma física própria, personagens articulados desenhados em código e um mundo que dá a volta.',
+    usa: ['draw', 'follow', 'addPanel', 'keyAction', 'keyMatrix', 'playSound']
   }
 ];

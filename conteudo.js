@@ -628,7 +628,7 @@ placar.draw = function (ctx) {
 let palco = createAstrStage(mundo, "center center");
 palco.addPanel(placar, "top right", 90, 60, "Placar");` },
 { nome: 'playSound(som, opções)', id: 'playSound', ficha: 'Função. Devolve o som, com stop().',
-  texto: '<p><code>som</code> pode ser:</p><ul><li>um som pronto: <code>"explosion"</code>, <code>"hit"</code>, <code>"shot"</code>, <code>"jump"</code>, <code>"coin"</code>, <code>"powerup"</code>, <code>"smoke"</code> ou <code>"engine"</code> (contínuo);</li><li>um som seu: <code>{ wave, from, to, time, volume }</code>. <code>wave</code> é <code>"square"</code>, <code>"sine"</code>, <code>"triangle"</code>, <code>"sawtooth"</code> ou <code>"noise"</code>; a altura vai de <code>from</code> a <code>to</code>, em hertz, em <code>time</code> segundos;</li><li>um arquivo de áudio: <code>"sons/porta.mp3"</code>.</li></ul><p><code>opções</code> ajusta os mesmos campos. Com <code>loop: true</code>, o som continua até o <code>stop()</code>.</p><p>O navegador só permite som depois de um clique, toque ou tecla.</p>',
+  texto: '<p><code>som</code> pode ser:</p><ul><li>um som pronto: <code>"explosion"</code>, <code>"hit"</code>, <code>"shot"</code>, <code>"jump"</code>, <code>"coin"</code>, <code>"powerup"</code>, <code>"smoke"</code> ou <code>"engine"</code> (contínuo);</li><li>um som seu: <code>{ wave, from, to, time, volume }</code>. <code>wave</code> é <code>"square"</code>, <code>"sine"</code>, <code>"triangle"</code>, <code>"sawtooth"</code>, <code>"noise"</code> ou <code>"bits"</code>, o ruído áspero dos fliperamas; a altura vai de <code>from</code> a <code>to</code>, em hertz, em <code>time</code> segundos;</li><li>uma sequência de notas: com <code>steps</code>, no lugar de <code>from</code> e <code>to</code>, como <code>[880, 0, [660, 0.5]]</code>. As notas dividem <code>time</code> por igual, sem escorregar de uma para a outra; <code>0</code> é silêncio, e o segundo número é o volume da nota;</li><li>um arquivo de áudio: <code>"sons/porta.mp3"</code>.</li></ul><p><code>opções</code> ajusta os mesmos campos. <code>highpass</code> corta os graves abaixo de uma frequência, o que deixa o som mais seco. Com <code>loop: true</code>, o som continua até o <code>stop()</code>.</p><p>O navegador só permite som depois de um clique, toque ou tecla.</p>',
   codigo: `let mesa = newAstrObj();
 mesa.texto = "aperte as teclas";
 mesa.draw = function (ctx) {
@@ -649,6 +649,11 @@ mesa.keyAction("f", function () {    // um som inventado
   this.texto = "o seu";
   this.stage.playSound({ wave: "triangle", from: 200, to: 900, time: 0.4, volume: 0.3 });
 }, "o seu");
+
+mesa.keyAction("g", function () {    // em degraus
+  this.texto = "degraus";
+  this.stage.playSound({ wave: "square", time: 0.4, volume: 0.1, steps: [523, 659, 784, 0, 784, [1047, 0.5]] });
+}, "degraus");
 
 createAstrStage(mesa, "center center");` },
 { nome: 'playMusic(música), stopMusic()', id: 'playMusic', ficha: 'Funções. Uma música por Stage.',

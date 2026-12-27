@@ -85,8 +85,11 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
 //                    mostra outro AstrObj num painel fixo ("top right", "bottom left"...), para placar ou radar. No fundo
 //                    do Canvas Infinito, o painel é uma janela widget. O (0, 0) é o centro. Devolve { root, remove() }
 //   playSound(som, opções)    som: "explosion", "hit", "shot", "jump", "coin", "powerup", "smoke", "engine"; ou um som
-//                    seu, { wave, from, to, time, volume, loop }; ou o endereço de um arquivo ("musica.mp3"). opções: os
+//                    seu, { wave, from, to, time, volume, loop, steps, highpass }; ou o endereço de um arquivo ("musica.mp3"). opções: os
 //                    mesmos campos, para ajustar. Devolve { stop() }
+//                    wave: "sine", "square", "sawtooth", "triangle", "noise" ou "bits" (o ruído dos fliperamas; from é a taxa).
+//                    steps: em vez de from e to, uma lista de notas em degraus iguais dentro de time: [880, 0, [660, 0.5]]
+//                    (0 é silêncio; o segundo número, o volume). highpass: corta os graves abaixo dessa frequência
 //   playMusic({ speed, loop, voices: [{ wave, volume, notes }] })    toca notas escritas em texto: "C4 E4 G4*2 - Bb3".
 //                    Cada nota dura um passo (*2, dois passos), "-" é pausa, speed são os passos por segundo
 //   stopMusic(), volume (0 a 1)
@@ -652,7 +655,7 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
   }
 
   // ---- som ----
-  var AC = null, ruido = null; // o AudioContext só nasce no primeiro clique, toque ou tecla, como os navegadores exigem
+  var AC = null, ruido = null, bits = null; // o AudioContext só nasce no primeiro clique, toque ou tecla, como os navegadores exigem
   function liberar() {
     if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
     if (AC.state === 'suspended') AC.resume().catch(function () {});
@@ -676,20 +679,32 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
       var f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq; o.connect(f);
       return [o, f.frequency, f];
     }
+    if (onda === 'bits') { // o ruído dos fliperamas: só dois valores, sorteados freq vezes por segundo
+      var T = 8, taxa = AC.sampleRate;
+      if (!bits) { bits = AC.createBuffer(1, taxa * 2 - taxa * 2 % T, taxa); var b = bits.getChannelData(0); for (var j = 0; j < b.length; j++) b[j] = j % T ? b[j - 1] : Math.random() < 0.5 ? -1 : 1; }
+      o = AC.createBufferSource(); o.buffer = bits; o.loop = true; o.playbackRate.value = freq * T / taxa;
+      return [o, o.playbackRate, o, T / taxa];
+    }
     o = AC.createOscillator(); o.type = /^(sine|square|sawtooth|triangle)$/.test(onda) ? onda : 'square'; o.frequency.value = freq;
     return [o, o.frequency, o];
   }
   function soar(s, saida, quando) { // toca um som; devolve a função que o para
     var t = quando || AC.currentTime, dur = Math.max(0.02, +s.time || 0.2), v = Math.max(0.0001, s.volume === undefined ? 0.2 : +s.volume);
-    var f = fonte(s.wave, Math.max(1, +s.from || 440)), g = AC.createGain();
-    f[2].connect(g); g.connect(saida);
-    if (s.loop) g.gain.setValueAtTime(v, t);
+    var f = fonte(s.wave, Math.max(1, +s.from || 440)), g = AC.createGain(), k = f[3] || 1, ultimo = f[2];
+    if (s.highpass) { ultimo = AC.createBiquadFilter(); ultimo.type = 'highpass'; ultimo.Q.value = 0.5; ultimo.frequency.value = +s.highpass; f[2].connect(ultimo); }
+    ultimo.connect(g); g.connect(saida);
+    if (s.steps && s.steps.length) { // uma nota por degrau, sem escorregar de uma para a outra
+      var passo = dur / s.steps.length;
+      s.steps.forEach(function (n, i) { var a = n && n.length ? n[0] : n, q = n && n.length ? +n[1] : 1; if (a) f[1].setValueAtTime(a * k, t + i * passo); g.gain.setValueAtTime(a ? v * q : 0, t + i * passo); });
+      g.gain.setValueAtTime(0, t + dur);
+    } else if (s.loop) g.gain.setValueAtTime(v, t);
     else {
-      f[1].setValueAtTime(Math.max(1, +s.from || 440), t); f[1].exponentialRampToValueAtTime(Math.max(1, +s.to || +s.from || 440), t + dur);
+      f[1].setValueAtTime(Math.max(1, +s.from || 440) * k, t); f[1].exponentialRampToValueAtTime(Math.max(1, +s.to || +s.from || 440) * k, t + dur);
       g.gain.setValueAtTime(v, t); if (s.sustain) g.gain.setValueAtTime(v, t + dur * 0.6);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     }
-    f[0].start(t); if (!s.loop) f[0].stop(t + dur + 0.02);
+    if (s.wave === 'bits') f[0].start(t, Math.random()); else f[0].start(t); // cada vez, um trecho diferente do ruído
+    if (!s.loop) f[0].stop(t + dur + 0.02);
     return function () { try { f[0].stop(); } catch (e) {} g.disconnect(); };
   }
   var TONS = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
