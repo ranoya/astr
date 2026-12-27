@@ -30,5 +30,10 @@ window.ASTR_EXEMPLOS = [
     id: 'grandprix', titulo: 'Grand Prix', arquivo: 'grandprix.js',
     texto: 'Corrida vista de cima contra quatro adversários, inspirada no Rally Speedway. Cada pista é um desenho em texto, uma letra por peça: retas, curvas, cruzamento, viaduto, ponte e salto. São cinco pistas e uma aleatória, sorteada na hora. Óleo tira o controle; barreiras, casas e árvores fazem o carro pegar fogo e o piloto sair dando cambalhotas. Nas curvas, gira o carro ou gira o cenário. Dois temas: 8 Bits e Transparente. Mostra um cenário inteiro pintado pixel a pixel em código e um motor que muda de tom enquanto toca.',
     usa: ['draw', 'follow', 'addPanel', 'keyAction', 'keyMatrix', 'playSound']
+  },
+  {
+    id: 'robotank', titulo: 'Robotank', arquivo: 'robotank.js',
+    texto: 'Tiro visto de cima, com dois controles: o teclado anda e o mouse mira e atira (no celular, dois direcionais). O tanque-aranha gira para andar de lado, e as patas pisam de verdade no chão. Tem duas torres, cada uma com a sua arma. Começa com a rajada, curta e rápida, e o sniper, longo e lento; pelo caminho há metralhadora quádrupla, tiro para a frente e para trás, canhão, mísseis e choque. A munição acaba, e os inimigos deixam caixas de munição, de reparo e armas melhores. No caminho há bases, desenhadas em texto, com torres fixas: é preciso invadi-las e destruir o centro. Uma seta mostra a mais próxima. Os drones flutuam e deslizam de lado; os tanques inimigos só viram andando, manobram de ré e giram o canhão por conta própria. Rochas e muros barram tiros e servem de abrigo aos dois lados; os fossos barram só quem anda. O mundo não tem fim e é sorteado a cada partida, com cores inspiradas no Pastfinder. Dois visuais, Esquemático e Metal, com terreno colorido ou transparente. Mostra a mira pelo mouse, um cenário gerado aos poucos e peças em relevo iluminadas em código.',
+    usa: ['mouseX', 'aimStick', 'touchControls', 'draw', 'follow', 'addPanel', 'keyAction', 'playSound']
   }
 ];
