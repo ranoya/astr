@@ -86,7 +86,7 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
 //                    do Canvas Infinito, o painel é uma janela widget. O (0, 0) é o centro. Devolve { root, remove() }
 //   playSound(som, opções)    som: "explosion", "hit", "shot", "jump", "coin", "powerup", "smoke", "engine"; ou um som
 //                    seu, { wave, from, to, time, volume, loop, steps, highpass }; ou o endereço de um arquivo ("musica.mp3"). opções: os
-//                    mesmos campos, para ajustar. Devolve { stop() }
+//                    mesmos campos, para ajustar. Devolve { stop(), set({ from, volume }) }: set muda um som que está tocando
 //                    wave: "sine", "square", "sawtooth", "triangle", "noise" ou "bits" (o ruído dos fliperamas; from é a taxa).
 //                    steps: em vez de from e to, uma lista de notas em degraus iguais dentro de time: [880, 0, [660, 0.5]]
 //                    (0 é silêncio; o segundo número, o volume). highpass: corta os graves abaixo dessa frequência
@@ -705,7 +705,12 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
     }
     if (s.wave === 'bits') f[0].start(t, Math.random()); else f[0].start(t); // cada vez, um trecho diferente do ruído
     if (!s.loop) f[0].stop(t + dur + 0.02);
-    return function () { try { f[0].stop(); } catch (e) {} g.disconnect(); };
+    var parar = function () { try { f[0].stop(); } catch (e) {} g.disconnect(); };
+    parar.mudar = function (n) { // muda a altura e o volume de um som que está tocando, sem estalo
+      if (n.from) f[1].setTargetAtTime(Math.max(1, +n.from) * k, AC.currentTime, 0.02);
+      if (n.volume !== undefined) g.gain.setTargetAtTime(Math.max(0, +n.volume), AC.currentTime, 0.02);
+    };
+    return parar;
   }
   var TONS = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
   function lerNotas(texto) { // "C4 E4*2 - Bb3 x" -> [{ f, n }]; f nulo é pausa
@@ -736,7 +741,7 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
     function tocando() { return vivo && raiz.playing && !(lugar && lugar.espera()); }
     function ajustar() { var v = tocando() ? Math.max(0, Math.min(1, +stage.volume || 0)) : 0; if (mestre && Math.abs(mestre.gain.value - v) > 0.001) mestre.gain.value = v; }
     stage.playSound = function (som, op) {
-      var h = { parar: null, fim: false, stop: function () { h.fim = true; if (h.parar) h.parar(); presos = presos.filter(function (p) { return p !== h; }); } };
+      var h = { parar: null, fim: false, set: function (n) { if (h.def) Object.assign(h.def, n); if (h.parar && h.parar.mudar) h.parar.mudar(n || {}); if (h.audio && n && n.volume !== undefined) h.vol = +n.volume; return h; }, stop: function () { h.fim = true; if (h.parar) h.parar(); presos = presos.filter(function (p) { return p !== h; }); } };
       if (!vivo) return h;
       if (typeof som === 'string' && !SONS[som]) {
         if (!/[.\/:]/.test(som)) { console.warn('playSound: o som "' + som + '" não existe. Os prontos são: ' + Object.keys(SONS).join(', ') + '.'); return h; }

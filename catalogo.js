@@ -25,5 +25,10 @@ window.ASTR_EXEMPLOS = [
     id: 'justa', titulo: 'Battle Ostrichs', arquivo: 'justa.js',
     texto: 'Cavaleiros montados em aves duelam sobre um lago de lava: a versão vetorial de um clássico, o Joust. Cada toque no espaço é uma batida de asas, e no choque vence a lança mais alta. O vencido vira um ovo, que é preciso recolher antes que choque. Há fases de bônus, um pterodáctilo a cada sete fases concluídas e uma serpente que ataca quem voa baixo. As plataformas são sorteadas a cada fase. Quatro temas: Medieval, inspirado nas margens dos manuscritos, Pixel Art, Doodle e PixelJunk. Mostra uma física própria, personagens articulados desenhados em código e um mundo que dá a volta.',
     usa: ['draw', 'follow', 'addPanel', 'keyAction', 'keyMatrix', 'playSound']
+  },
+  {
+    id: 'grandprix', titulo: 'Grand Prix', arquivo: 'grandprix.js',
+    texto: 'Corrida vista de cima contra quatro adversários, inspirada no Rally Speedway. Cada pista é um desenho em texto, uma letra por peça: retas, curvas, cruzamento, viaduto, ponte e salto. São cinco pistas e uma aleatória, sorteada na hora. Óleo tira o controle; barreiras, casas e árvores fazem o carro pegar fogo e o piloto sair dando cambalhotas. Nas curvas, gira o carro ou gira o cenário. Dois temas: 8 Bits e Transparente. Mostra um cenário inteiro pintado pixel a pixel em código e um motor que muda de tom enquanto toca.',
+    usa: ['draw', 'follow', 'addPanel', 'keyAction', 'keyMatrix', 'playSound']
   }
 ];
