@@ -383,7 +383,7 @@ nave.onEnterFrame = function () {
 };
 createAstrStage(nave, "center center");` },
 { nome: 'keyAction(tecla, função, rótulo)', id: 'keyAction', ficha: 'Função. Devolve o próprio objeto.',
-  texto: '<ul><li><code>tecla</code>: o nome da tecla, ou uma combinação como <code>"w+space"</code>.</li><li><code>função</code>: roda uma vez a cada aperto, com <code>this</code> = o objeto. Com <code>null</code>, a tecla é só declarada.</li><li><code>rótulo</code>: o texto que aparece na janela de controles do Canvas Infinito.</li></ul><p>Uma <strong>ação conjunta</strong> roda no lugar da ação da tecla que completou a combinação. Teclas sem combinação registrada agem cada uma por si.</p>',
+  texto: '<ul><li><code>tecla</code>: o nome da tecla, ou uma combinação como <code>"w+space"</code>.</li><li><code>função</code>: roda uma vez a cada aperto, com <code>this</code> = o objeto. Com <code>null</code>, a tecla é só declarada.</li><li><code>rótulo</code>: o texto que aparece na janela de controles do Canvas Infinito e nos botões de toque.</li></ul><p>Uma <strong>ação conjunta</strong> roda no lugar da ação da tecla que completou a combinação. Teclas sem combinação registrada agem cada uma por si.</p>',
   codigo: `let placar = newAstrObj();
 placar.texto = "aperte uma tecla";
 placar.draw = function (ctx) {
@@ -398,6 +398,201 @@ placar.keyAction("a+s", function () {
 }, "especial");
 
 createAstrStage(placar, "center center");` }
+] },
+
+{ id: 'mouse', titulo: 'AstrObj: mouse', texto: '<p>Os <strong>valores</strong> dizem onde o mouse está, em posição, ângulo e distância; consulte-os no <code>onEnterFrame</code>. Os <strong>eventos</strong> são funções que você escreve no objeto, como <code>onMousePress</code>, e rodam no instante em que algo acontece.</p><p>Num aparelho de toque, tudo isso vale para o dedo.</p>', itens: [
+{ nome: 'mouseX, mouseY', id: 'mouseX', ficha: 'Número. Só para leitura.',
+  texto: '<p>Onde o mouse está, contado a partir do (0, 0) do objeto e nas medidas dele: já consideram a posição, o giro e a escala. É o ponto que você usaria no <code>draw</code> para desenhar exatamente sob o mouse.</p><p>Para a posição no Stage, use <code>this.stage.mouseX</code> e <code>this.stage.mouseY</code>.</p>',
+  codigo: `let folha = newAstrObj();
+folha.rotate = -12;
+folha.draw = function (ctx) {
+  ctx.strokeRect(-90, -60, 180, 120);
+  ctx.beginPath();                      // sob o mouse, mesmo com o giro
+  ctx.arc(this.mouseX, this.mouseY, 6, 0, 7); ctx.fill();
+  ctx.font = "14px sans-serif";
+  ctx.fillText(Math.round(this.mouseX) + ", " + Math.round(this.mouseY), -84, 80);
+};
+createAstrStage(folha, "center center");` },
+{ nome: 'mouseAngle, mouseDistance', id: 'mouseAngle', ficha: 'Número. Só para leitura.',
+  texto: '<p>O ângulo e a distância do (0, 0) do objeto até o mouse. O ângulo é o mesmo do <code>rotate</code>: em graus, no sentido horário, com 0 para a direita, de -180 a 180. Por isso, <code>this.rotate = this.mouseAngle</code> basta para apontar para o mouse.</p>',
+  codigo: `let torre = newAstrObj();
+torre.draw = function (ctx) {
+  ctx.arc(0, 0, 20, 0, 7); ctx.fill();
+  ctx.fillRect(0, -5, 42, 10);
+};
+torre.onEnterFrame = function () {
+  this.rotate = this.mouseAngle;            // mira
+  this.alpha = this.mouseDistance < 60 ? 0.4 : 1;
+};
+createAstrStage(torre, "center center");` },
+{ nome: 'mouseFrom(x, y)', id: 'mouseFrom', ficha: 'Função. Devolve { x, y, angle, distance }.',
+  texto: '<p>O mesmo, a partir de outro ponto do objeto, como a ponta de um cano, ou de outro AstrObj: <code>this.mouseFrom(inimigo)</code>. Em <code>x</code> e <code>y</code> vem o quanto falta até o mouse.</p><p>O Stage também tem <code>mouseFrom</code>, que conta o ponto a partir do (0, 0) dele.</p>',
+  codigo: `let rosto = newAstrObj();
+rosto.draw = function (ctx) {
+  ctx.arc(0, 0, 70, 0, 7); ctx.stroke();
+  for (let lado of [-28, 28]) {             // cada olho mira por si
+    let m = this.mouseFrom(lado, -10), a = m.angle * Math.PI / 180;
+    let d = Math.min(9, m.distance);
+    ctx.beginPath(); ctx.arc(lado, -10, 18, 0, 7); ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(lado + Math.cos(a) * d, -10 + Math.sin(a) * d, 8, 0, 7); ctx.fill();
+  }
+};
+createAstrStage(rosto, "center center");` },
+{ nome: 'angleTo(alvo), distanceTo(alvo)', id: 'angleTo', ficha: 'Funções. Devolvem um número.',
+  texto: '<p>O ângulo e a distância até outro AstrObj, ou até um ponto <code>(x, y)</code> do mesmo pai. Servem para um inimigo perseguir o herói ou uma torre mirar nele.</p>',
+  codigo: `let mundo = newAstrObj();
+let isca = newAstrObj();
+isca.draw = function (ctx) { ctx.arc(0, 0, 8, 0, 7); ctx.fill(); };
+isca.onEnterFrame = function () {
+  this.x = this.stage.mouseX; this.y = this.stage.mouseY;
+};
+let peixe = newAstrObj();
+peixe.x = -100;
+peixe.materialState = "gaseous";
+peixe.draw = function (ctx) {
+  ctx.moveTo(18, 0); ctx.lineTo(-14, 9); ctx.lineTo(-14, -9); ctx.fill();
+};
+peixe.onEnterFrame = function () {
+  this.rotate = this.angleTo(isca);
+  if (this.distanceTo(isca) < 30) return;   // chegou
+  this.x += Math.cos(this.rotate * Math.PI / 180) * 2;
+  this.y += Math.sin(this.rotate * Math.PI / 180) * 2;
+};
+mundo.addChild(isca); mundo.addChild(peixe);
+createAstrStage(mundo, "center center");` },
+{ nome: 'localToStage(x, y), stageToLocal(x, y)', id: 'localToStage', ficha: 'Funções. Devolvem { x, y }.',
+  texto: '<p>Convertem um ponto do objeto para as coordenadas do Stage, e o contrário. O uso mais comum é fazer um tiro nascer na ponta do cano, qualquer que seja o giro.</p>',
+  codigo: `let mundo = newAstrObj();
+mundo.materialState = "gaseous";
+let canhao = newAstrObj();
+canhao.draw = function (ctx) { ctx.fillRect(-14, -14, 28, 28); ctx.fillRect(0, -4, 36, 8); };
+canhao.onEnterFrame = function () { this.rotate = this.mouseAngle; };
+mundo.addChild(canhao);
+
+let palco = createAstrStage(mundo, "center center");
+palco.onMousePress = function () {
+  let tiro = newAstrObj(), ponta = canhao.localToStage(40, 0);
+  tiro.x = ponta.x; tiro.y = ponta.y; tiro.rotate = canhao.rotate;
+  tiro.draw = function (ctx) { ctx.fillRect(-7, -2, 14, 4); };
+  tiro.onEnterFrame = function () {
+    this.x += Math.cos(this.rotate * Math.PI / 180) * 7;
+    this.y += Math.sin(this.rotate * Math.PI / 180) * 7;
+    if (this.currentFrame > 60) mundo.removeChild(this);
+  };
+  mundo.addChild(tiro);
+};` },
+{ nome: 'onMousePress(e), onMouseRelease(e)', id: 'onMousePress', ficha: 'Funções. Começam em null.',
+  texto: '<p><code>onMousePress</code> roda quando o botão é apertado sobre o objeto. <code>onMouseRelease</code> roda quando ele é solto, mesmo que o mouse já tenha saído do objeto; nesse caso, <code>e.inside</code> é <code>false</code>.</p><p>Todo evento recebe <code>e</code>, com:</p><ul><li><code>x</code>, <code>y</code>: o ponto, no objeto; <code>stageX</code>, <code>stageY</code>: no Stage;</li><li><code>dx</code>, <code>dy</code>: quanto o mouse andou, no Stage;</li><li><code>button</code>: <code>"left"</code>, <code>"right"</code> ou <code>"middle"</code>;</li><li><code>pointer</code>: <code>"mouse"</code>, <code>"touch"</code>, <code>"pen"</code> ou <code>"stick"</code>; <code>target</code>: o objeto atingido.</li></ul><p>O evento vai para o objeto mais à frente que tenha, nele ou num pai, alguma função de mouse. Depois sobe para os pais e, por fim, para o Stage. <code>return false</code> impede que suba.</p>',
+  codigo: `let botao = newAstrObj();
+botao.vezes = 0;
+botao.draw = function (ctx) {
+  ctx.globalAlpha *= this.mouseDown ? 0.5 : 1;
+  ctx.fillRect(-60, -24, 120, 48);
+  ctx.fillStyle = "#888"; ctx.textAlign = "center";
+  ctx.font = "16px sans-serif";
+  ctx.fillText(this.vezes, 0, 6);
+};
+botao.onMousePress = function () { this.scale = 0.92; };
+botao.onMouseRelease = function (e) {
+  this.scale = 1;
+  if (e.inside) this.vezes++;           // soltou dentro
+};
+createAstrStage(botao, "center center");` },
+{ nome: 'onClick(e), onDoubleClick(e)', id: 'onClick', ficha: 'Funções. Começam em null.',
+  texto: '<p><code>onClick</code> roda quando o botão é apertado e solto no mesmo objeto, sem arrastar. No segundo clique seguido, <code>onDoubleClick</code> roda depois dele.</p><p>Um objeto com <code>onClick</code> mostra a mãozinha. Para trocar, use <code>cursor</code>.</p>',
+  codigo: `let mundo = newAstrObj();
+for (let i = -2; i <= 2; i++) {
+  let luz = newAstrObj();
+  luz.x = i * 52;
+  luz.acesa = false;
+  luz.hitArea = "circle";
+  luz.draw = function (ctx) {
+    ctx.arc(0, 0, 20, 0, 7); ctx.stroke();
+    if (this.acesa) { ctx.fillStyle = "#e8a317"; ctx.fill(); }
+  };
+  luz.onClick = function () { this.acesa = !this.acesa; };
+  mundo.addChild(luz);
+}
+createAstrStage(mundo, "center center");` },
+{ nome: 'onMouseOver(e), onMouseOut(e), mouseOver', id: 'onMouseOver', ficha: 'Funções, e um valor true ou false.',
+  texto: '<p>O mouse entrou no objeto; o mouse saiu. Rodam também quando é o objeto que passa sob um mouse parado. A propriedade <code>mouseOver</code> diz, a qualquer momento, se o mouse está sobre o objeto ou sobre algo dentro dele.</p>',
+  codigo: `let nuvem = newAstrObj();
+nuvem.draw = function (ctx) {
+  ctx.arc(-26, 4, 20, 0, 7); ctx.arc(0, -8, 26, 0, 7);
+  ctx.arc(28, 4, 20, 0, 7); ctx.fill();
+};
+nuvem.onEnterFrame = function () {
+  this.x = Math.sin(this.currentFrame / 50) * 90;
+};
+nuvem.onMouseOver = function () { this.scale = 1.3; };
+nuvem.onMouseOut = function () { this.scale = 1; };
+createAstrStage(nuvem, "center center");` },
+{ nome: 'onMouseMove(e), onMouseDrag(e)', id: 'onMouseDrag', ficha: 'Funções. Começam em null.',
+  texto: '<p><code>onMouseMove</code> roda a cada movimento sobre o objeto. <code>onMouseDrag</code> roda a cada movimento com o botão apertado, se o aperto começou no objeto, e continua valendo fora dele. Use <code>e.dx</code> e <code>e.dy</code> para saber quanto o mouse andou.</p>',
+  codigo: `let botao = newAstrObj();                // um botão giratório
+botao.draw = function (ctx) {
+  ctx.arc(0, 0, 50, 0, 7); ctx.stroke();
+  ctx.fillRect(18, -4, 30, 8);
+};
+botao.cursor = "ew-resize";
+botao.onMouseDrag = function (e) {
+  this.rotate += e.dx;                  // arraste para os lados
+};
+createAstrStage(botao, "center center");` },
+{ nome: 'onMouseWheel(e)', id: 'onMouseWheel', ficha: 'Função. Começa em null.',
+  texto: '<p>A roda girou sobre o objeto. <code>e.wheel</code> é positivo para baixo. Enquanto houver esta função, a roda não rola a página sobre o jogo.</p>',
+  codigo: `let caixa = newAstrObj();
+caixa.draw = function (ctx) { ctx.strokeRect(-40, -40, 80, 80); };
+caixa.onMouseWheel = function (e) {
+  this.scale = Math.max(0.3, Math.min(2, this.scale - e.wheel / 1000));
+};
+createAstrStage(caixa, "center center");` },
+{ nome: 'draggable, dragArea', id: 'draggable', ficha: 'draggable: false, true, "x" ou "y". dragArea: null ou limites.',
+  texto: '<p>Com <code>draggable = true</code>, o objeto pode ser arrastado; com <code>"x"</code> ou <code>"y"</code>, num eixo só. <code>dragArea</code> limita <code>x</code> e <code>y</code>: <code>{ left, top, right, bottom }</code>, com os lados que você quiser.</p><p>Objetos sólidos esbarram uns nos outros também ao ser arrastados, e a gravidade não age enquanto isso. A propriedade <code>dragging</code> diz se o objeto está sendo arrastado.</p>',
+  codigo: `let mundo = newAstrObj();
+let muro = newAstrObj();
+muro.draw = function (ctx) { ctx.fillRect(-5, -45, 10, 90); };
+
+let caixa = newAstrObj();
+caixa.x = -80;
+caixa.draggable = true;                 // esbarra no muro
+caixa.draw = function (ctx) { ctx.strokeRect(-20, -20, 40, 40); };
+
+let volume = newAstrObj();              // um controle deslizante
+volume.y = 90;
+volume.draggable = "x";
+volume.dragArea = { left: -80, right: 80 };
+volume.draw = function (ctx) { ctx.arc(0, 0, 11, 0, 7); ctx.fill(); };
+
+[muro, caixa, volume].forEach(function (o) { mundo.addChild(o); });
+createAstrStage(mundo, "center center");` },
+{ nome: 'startDrag(centro), stopDrag()', id: 'startDrag', ficha: 'Funções. Devolvem o próprio objeto.',
+  texto: '<p><code>startDrag()</code> gruda o objeto no mouse, sem precisar apertar o botão, até <code>stopDrag()</code>. Com <code>startDrag(true)</code>, ele fica com o (0, 0) exatamente sob o mouse. É o jeito de fazer uma mira.</p>',
+  codigo: `let mira = newAstrObj();
+mira.materialState = "gaseous";
+mira.draw = function (ctx) {
+  ctx.arc(0, 0, 14, 0, 7);
+  ctx.moveTo(-22, 0); ctx.lineTo(22, 0);
+  ctx.moveTo(0, -22); ctx.lineTo(0, 22); ctx.stroke();
+};
+let palco = createAstrStage(mira, "center center");
+palco.cursor = "none";                  // a mira é o cursor
+mira.startDrag(true);` },
+{ nome: 'hitArea', id: 'hitArea', ficha: 'null, "circle" ou uma função. Começa em null.',
+  texto: '<p>Onde o objeto sente o mouse. Com <code>null</code>, no box inteiro. Com <code>"circle"</code>, só na elipse que cabe no box. Com uma função, onde ela devolver <code>true</code>: ela recebe o ponto <code>(x, y)</code> nas medidas do objeto.</p><p>Vale só para o mouse. O contato entre objetos continua a usar o box.</p>',
+  codigo: `let triangulo = newAstrObj();
+triangulo.draw = function (ctx) {
+  ctx.moveTo(0, -60); ctx.lineTo(60, 60); ctx.lineTo(-60, 60);
+  ctx.closePath(); ctx.stroke();
+  if (this.mouseOver) ctx.fill();
+};
+triangulo.hitArea = function (x, y) {   // só dentro do desenho
+  return y < 60 && Math.abs(x) < (y + 60) / 2;
+};
+createAstrStage(triangulo, "center center");` },
+{ nome: 'cursor', id: 'cursor', ficha: 'Texto, ou null. Começa em null.',
+  texto: '<p>O cursor sobre o objeto, com os nomes do CSS: <code>"pointer"</code>, <code>"crosshair"</code>, <code>"none"</code>... Com <code>null</code>, o engine mostra a mãozinha nos objetos clicáveis e a mão aberta nos arrastáveis. <code>stage.cursor</code> vale para o resto do Stage.</p>' }
 ] },
 
 { id: 'gravidade', titulo: 'AstrObj: gravidade', texto: '<p>A gravidade desloca o objeto sozinha, a cada quadro, dentro do pai. Se o pai também se move, os dois movimentos se somam.</p>', itens: [
@@ -676,6 +871,67 @@ radio.keyAction("space", function () {
   });
 }, "liga");
 createAstrStage(radio, "center center");` },
+{ nome: 'mouseX, mouseY, mouseAngle, mouseDistance', id: 'stage-mouse', ficha: 'Número. Só para leitura.',
+  texto: '<p>Como nos objetos, mas a partir do (0, 0) do Stage. Há também:</p><ul><li><code>mouseDown</code>: <code>true</code> com o botão esquerdo, ou o dedo, apertado no jogo; <code>mouseButtons</code> tem <code>left</code>, <code>right</code> e <code>middle</code>;</li><li><code>mouseInside</code>: <code>true</code> com o mouse sobre o jogo;</li><li><code>touches</code>: os dedos na tela, cada um com <code>id</code>, <code>x</code> e <code>y</code>;</li><li><code>contextMenu</code>: com <code>false</code>, o menu do navegador não abre, e o botão direito também gera eventos;</li><li><code>onMousePress</code>, <code>onClick</code> e os outros eventos, que no Stage valem para qualquer lugar.</li></ul>',
+  codigo: `let mundo = newAstrObj();               // desenhar com o mouse
+mundo.materialState = "gaseous";
+let riscos = [];
+mundo.draw = function (ctx) {
+  riscos.forEach(function (r) {
+    ctx.beginPath();
+    r.forEach(function (p) { ctx.lineTo(p.x, p.y); });
+    ctx.stroke();
+  });
+};
+let palco = createAstrStage(mundo, "center center");
+palco.cursor = "crosshair";
+palco.onMousePress = function (e) { riscos.push([{ x: e.x, y: e.y }]); };
+palco.onMouseDrag = function (e) { riscos[riscos.length - 1].push({ x: e.x, y: e.y }); };
+palco.onDoubleClick = function () { riscos = []; };` },
+{ nome: 'touchControls, stick', id: 'touchControls', ficha: 'true, false, "buttons" ou "always". Começa em true.',
+  texto: '<p>Num celular ou tablet, as teclas declaradas com <code>keyAction</code> viram controles na tela, sem mudar nada no jogo: <code>W A S D</code>, ou as setas, formam um <strong>direcional</strong> à esquerda, e as outras teclas são <strong>botões</strong> à direita, com o rótulo de cada uma.</p><ul><li><code>true</code>: só em aparelhos de toque; <code>"always"</code>: também com mouse, para testar;</li><li><code>"buttons"</code>: todas as teclas são botões, sem direcional;</li><li><code>false</code>: nenhum controle.</li></ul><p>O direcional aperta as teclas, uma ou duas de cada vez. Para um movimento gradual, use <code>stage.stick</code>: <code>x</code> e <code>y</code> (de -1 a 1), <code>angle</code> e <code>distance</code> (de 0 a 1).</p>',
+  codigo: `let carro = newAstrObj();
+carro.draw = function (ctx) { ctx.fillRect(-14, -9, 28, 18); };
+["w", "a", "s", "d"].forEach(function (t) { carro.keyAction(t, null, ""); });
+carro.keyAction("space", function () { this.scale = this.scale === 1 ? 1.6 : 1; }, "turbo");
+carro.onEnterFrame = function () {
+  let k = this.keyMatrix;
+  this.x += (k.d ? 3 : 0) - (k.a ? 3 : 0);
+  this.y += (k.s ? 3 : 0) - (k.w ? 3 : 0);
+};
+let palco = createAstrStage(carro, "center center");
+palco.touchControls = "always";         // aparece aqui também com o mouse` },
+{ nome: 'aimStick(obj, distância)', id: 'aimStick', ficha: 'Função. Com null, retira o direcional.',
+  texto: '<p>Põe um segundo direcional à direita, que faz o papel do mouse: aponta a partir de <code>obj</code>, a essa distância (160, se não for dita), e mantém <code>mouseDown</code> em <code>true</code> enquanto é usado. Assim, um jogo feito para teclado e mouse funciona no celular com os dois polegares.</p>',
+  codigo: `let mundo = newAstrObj();
+mundo.materialState = "gaseous";
+let nave = newAstrObj();
+nave.draw = function (ctx) {
+  ctx.moveTo(18, 0); ctx.lineTo(-12, 11); ctx.lineTo(-12, -11); ctx.fill();
+};
+["w", "a", "s", "d"].forEach(function (t) { nave.keyAction(t, null, ""); });
+nave.onEnterFrame = function () {
+  let k = this.keyMatrix;
+  this.x += (k.d ? 3 : 0) - (k.a ? 3 : 0);
+  this.y += (k.s ? 3 : 0) - (k.w ? 3 : 0);
+  this.rotate = this.mouseAngle;
+  if (this.stage.mouseDown && this.currentFrame % 6 === 0) atirar();
+};
+function atirar() {
+  let t = newAstrObj(), p = nave.localToStage(22, 0);
+  t.x = p.x; t.y = p.y; t.rotate = nave.rotate;
+  t.draw = function (ctx) { ctx.fillRect(-5, -2, 10, 4); };
+  t.onEnterFrame = function () {
+    this.x += Math.cos(this.rotate * Math.PI / 180) * 8;
+    this.y += Math.sin(this.rotate * Math.PI / 180) * 8;
+    if (this.currentFrame > 60) mundo.removeChild(this);
+  };
+  mundo.addChild(t);
+}
+mundo.addChild(nave);
+let palco = createAstrStage(mundo, "center center");
+palco.touchControls = "always";
+palco.aimStick(nave);                   // o segundo polegar` },
 { nome: 'volume', id: 'stage-volume', ficha: 'De 0 a 1. Começa em 1.',
   texto: '<p>O volume de todos os sons do Stage. Pode mudar a qualquer momento: <code>this.stage.volume = 0</code> silencia o jogo sem parar a música.</p>' },
 { nome: 'root', id: 'stage-root', ficha: 'O AstrObj raiz. Só para leitura.',

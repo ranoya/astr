@@ -77,6 +77,33 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
 //       ela aparecer nos controles e ser usada por keyMatrix). "w+space" é uma ação conjunta: roda
 //       quando as duas estão apertadas, no lugar da ação da tecla que completou o par.
 //
+//   mouse: os valores (só leitura; num celular, valem para o dedo)
+//   mouseX, mouseY   onde está o mouse, a partir do (0, 0) do objeto e nas medidas dele: já considera giro e escala
+//   mouseAngle, mouseDistance    o ângulo e a distância do (0, 0) do objeto até o mouse. O ângulo é o do rotate (graus, sentido
+//                    horário, 0 = direita, de -180 a 180): this.rotate = this.mouseAngle aponta para o mouse
+//   mouseFrom(x, y)  o mesmo, a partir de outro ponto do objeto (a ponta do cano, por exemplo) ou de outro AstrObj:
+//                    { x, y, angle, distance }; x e y são o quanto falta até o mouse
+//   mouseOver        true se o mouse está sobre o objeto, ou sobre algo dentro dele
+//   mouseDown        true enquanto o botão estiver apertado, se o aperto começou no objeto
+//   mouse: os eventos (funções que você escreve, como onEnterFrame; this é o objeto)
+//   onMousePress(e), onMouseRelease(e)    apertou no objeto; soltou o que tinha apertado nele, mesmo que já fora dele (e.inside)
+//   onClick(e), onDoubleClick(e)          apertou e soltou no mesmo objeto, sem arrastar
+//   onMouseOver(e), onMouseOut(e)         o mouse entrou; o mouse saiu
+//   onMouseMove(e), onMouseDrag(e)        moveu-se sobre o objeto; moveu-se com o botão apertado nele, onde quer que esteja
+//   onMouseWheel(e)                       girou a roda sobre o objeto (e.wheel: positivo para baixo)
+//       e: { x, y (no objeto), stageX, stageY, dx, dy (quanto andou, no Stage), button ("left", "right", "middle"), inside, wheel,
+//       pointer ("mouse", "touch", "pen" ou "stick"), id, target }. O evento vai para o objeto mais à frente que tenha, nele ou num
+//       pai, alguma função de mouse; depois sobe para os pais. return false impede que suba
+//   hitArea          onde o objeto sente o mouse: null (padrão, o box), "circle" (a elipse que cabe no box) ou function (x, y),
+//                    que recebe o ponto nas medidas do objeto e devolve true ou false
+//   draggable        false (padrão), true, "x" ou "y": o objeto pode ser arrastado, livremente ou num eixo só. Sólidos continuam a barrar
+//   dragArea         { left, top, right, bottom }: limites para x e y ao arrastar (null = sem limites)
+//   startDrag(centro), stopDrag()    gruda o objeto no mouse, sem precisar apertar, e solta. centro = true: pelo (0, 0) dele
+//   dragging         true enquanto é arrastado
+//   cursor           o cursor sobre o objeto: "pointer", "crosshair", "none"... null (padrão) = automático
+//   angleTo(alvo), distanceTo(alvo)       ângulo e distância até outro AstrObj, ou até um ponto (x, y) do mesmo pai
+//   localToStage(x, y), stageToLocal(x, y)    converte um ponto do objeto para o Stage e vice-versa: { x, y }
+//
 // Stage
 //   root, left, right, top, bottom, width, height    a parte visível agora, nas coordenadas do Stage
 //   follow(obj)      a tela acompanha o objeto: na página, ele fica no centro; no fundo do Canvas Infinito, é o
@@ -94,6 +121,20 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
 //                    Cada nota dura um passo (*2, dois passos), "-" é pausa, speed são os passos por segundo
 //   stopMusic(), volume (0 a 1)
 //       O navegador só libera som depois de um clique, toque ou tecla: a música espera por isso. Pausar a raiz cala tudo
+//   mouseX, mouseY, mouseAngle, mouseDistance, mouseFrom(x, y ou objeto)    como nos objetos, a partir do (0, 0) do Stage
+//   mouseDown        true com o botão esquerdo (ou o dedo) apertado no Stage; mouseButtons.left, .right e .middle
+//   mouseInside      true com o mouse sobre o Stage
+//   touches          os dedos na tela agora: [{ id, x, y }]
+//   onMousePress(e), onMouseRelease(e), onClick(e), onDoubleClick(e), onMouseMove(e), onMouseDrag(e), onMouseWheel(e)
+//                    em qualquer lugar do Stage; e.target é o objeto que estava ali, ou null
+//   cursor           o cursor sobre o Stage (null = o da página)
+//   contextMenu      true (padrão). false: sem o menu do navegador, e o botão direito passa a gerar eventos
+//   touchControls    true (padrão): num aparelho de toque, W A S D (ou as setas) viram um direcional à esquerda, e as outras
+//                    teclas, botões à direita. "buttons": só botões. false: nada. "always": aparece também com mouse
+//   stick            o direcional, com a força: stick.x e stick.y (de -1 a 1), stick.angle, stick.distance (de 0 a 1)
+//   aimStick(obj, distância)    um segundo direcional, à direita, que faz o papel do mouse: aponta a partir de obj e, enquanto
+//                    usado, mouseDown é true. aimStick(null) o retira. Só aparece onde o primeiro aparece
+//       No fundo do Canvas Infinito, um clique no jogo liga o teclado, se o jogo usar o mouse. Clicar noutro lugar ou Esc desliga
 //   remove()         encerra, com os painéis e os sons
 //
 // Na página avulsa, as funções próprias do Canvas Infinito (setPan, setZoom, miniMap, newwindow...) existem,
@@ -324,6 +365,18 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
     pause: function () { this.playing = false; return this; },
     onEnterFrame: null,
     draw: null,
+    onMousePress: null, onMouseRelease: null, onClick: null, onDoubleClick: null, onMouseOver: null, onMouseOut: null, onMouseMove: null, onMouseDrag: null, onMouseWheel: null,
+    hitArea: null, draggable: false, dragArea: null, cursor: null,
+    localToStage: function (x, y) { var p = leva(matriz(this), +x || 0, +y || 0); return { x: p[0], y: p[1] }; },
+    stageToLocal: function (x, y) { var p = desfaz(matriz(this), +x || 0, +y || 0); return { x: p[0], y: p[1] }; },
+    mouseFrom: function (x, y) {
+      var p = this.stage ? this.stage._mouse() : [0, 0], a = x && x._astr ? leva(matriz(x), 0, 0) : leva(matriz(this), +x || 0, +y || 0);
+      p = noPai(this, p); a = noPai(this, a); return rumo(p[0] - a[0], p[1] - a[1]);
+    },
+    angleTo: function (x, y) { var p = ate(this, x, y); return p.angle; },
+    distanceTo: function (x, y) { var p = ate(this, x, y); return p.distance; },
+    startDrag: function (centro) { if (this.stage) this.stage._pegar(this, !!centro); return this; },
+    stopDrag: function () { this._arrasto = null; return this; },
     addChild: function (o) {
       if (!o || !o._astr) { console.error('addChild: o argumento precisa ser um AstrObj, criado com newAstrObj().'); return null; }
       for (var p = this; p; p = p.parent) if (p === o) { console.error('addChild: um objeto não pode ficar dentro de si mesmo.'); return null; }
@@ -352,14 +405,39 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
     o.children = []; o.keyMatrix = {}; o.keyActions = {}; o.touching = nada();
     oculto(o, 'parent', null); oculto(o, 'stage', null); oculto(o, '_astr', true); oculto(o, '_acc', 0);
     oculto(o, '_auto', true); oculto(o, '_w', 0); oculto(o, '_h', 0); oculto(o, '_desenho', null); oculto(o, '_medindo', false);
-    oculto(o, '_px', null); oculto(o, '_py', null); oculto(o, '_sig', ''); oculto(o, '_estado', null); oculto(o, '_livre', null); oculto(o, '_fase', 0);
-    Object.defineProperties(o, TAMANHO);
+    oculto(o, '_px', null); oculto(o, '_py', null); oculto(o, '_sig', ''); oculto(o, '_estado', null); oculto(o, '_livre', null); oculto(o, '_fase', 0); oculto(o, '_arrasto', null);
+    Object.defineProperties(o, TAMANHO); Object.defineProperties(o, MOUSE);
     return o;
   };
+  // ---- mouse: medidas ----
+  function desfaz(m, x, y) { var d = m[0] * m[3] - m[1] * m[2]; if (!d) return [0, 0]; x -= m[4]; y -= m[5]; return [(m[3] * x - m[2] * y) / d, (m[0] * y - m[1] * x) / d]; }
+  function noPai(o, p) { return o.parent ? desfaz(matriz(o.parent), p[0], p[1]) : p; } // do Stage para as coordenadas em que x e y de o são contados
+  function rumo(x, y) { return { x: x, y: y, angle: Math.atan2(y, x) * 180 / Math.PI, distance: Math.hypot(x, y) }; }
+  function ate(o, x, y) { var p = x && x._astr ? posicaoEm(x, o) || [o.x, o.y] : [+x || 0, +y || 0]; return rumo(p[0] - o.x, p[1] - o.y); }
+  function lerMouse(f) { return { enumerable: false, configurable: true, get: f, set: function () { console.warn('Asteroids Engine: os valores do mouse são só para leitura.'); } }; }
+  var MOUSE = {
+    mouseX: lerMouse(function () { return this.stage ? desfaz.apply(null, [matriz(this)].concat(this.stage._mouse()))[0] : 0; }),
+    mouseY: lerMouse(function () { return this.stage ? desfaz.apply(null, [matriz(this)].concat(this.stage._mouse()))[1] : 0; }),
+    mouseAngle: lerMouse(function () { return this.mouseFrom(0, 0).angle; }),
+    mouseDistance: lerMouse(function () { return this.mouseFrom(0, 0).distance; }),
+    mouseOver: lerMouse(function () { return !!this.stage && this.stage.mouseInside && (function ver(o, p) { return o.visible && (sente(o, p) || o.children.some(function (c) { return ver(c, p); })); })(this, this.stage._mouse()); }),
+    mouseDown: lerMouse(function () { return !!this.stage && this.stage._apertou(this); }),
+    dragging: lerMouse(function () { return !!this._arrasto; })
+  };
+  var EVENTOS = ['onMousePress', 'onMouseRelease', 'onClick', 'onDoubleClick', 'onMouseOver', 'onMouseOut', 'onMouseMove', 'onMouseDrag', 'onMouseWheel'];
+  function ouve(o) { return !!o.draggable || EVENTOS.some(function (n) { return typeof o[n] === 'function'; }); }
+  function sente(o, p) { // o ponto p, do Stage, está neste objeto (sem contar os filhos)?
+    if (typeof o.hitArea === 'function') { var q = desfaz(matriz(o), p[0], p[1]); try { return !!o.hitArea(q[0], q[1]); } catch (e) { falhou(o, 'hitArea', e); o.hitArea = null; return false; } }
+    var c = pontosDe(o); if (!c) return false;
+    var m = [c[1][0] - c[0][0], c[1][1] - c[0][1], c[3][0] - c[0][0], c[3][1] - c[0][1], c[0][0], c[0][1]]; if (!(m[0] * m[3] - m[1] * m[2])) return false;
+    var u = desfaz(m, p[0], p[1]); // de 0 a 1 ao longo de cada lado do box
+    return o.hitArea === 'circle' ? (u[0] - 0.5) * (u[0] - 0.5) + (u[1] - 0.5) * (u[1] - 0.5) <= 0.25 : u[0] >= 0 && u[0] <= 1 && u[1] >= 0 && u[1] <= 1;
+  }
+
   function ligar(o, stage) { // entra num Stage (ou sai): vale para o objeto e para os filhos
     if (o.stage) o.stage._corpos = null;
     if (stage) stage._corpos = null;
-    o.stage = stage; o._acc = 0; o._px = o._py = o._estado = o._livre = null; o._fase = 0; o.touching = nada();
+    o.stage = stage; o._acc = 0; o._px = o._py = o._estado = o._livre = o._arrasto = null; o._fase = 0; o.touching = nada();
     Object.keys(o.keyMatrix).forEach(function (k) { delete o.keyMatrix[k]; });
     if (stage) Object.keys(stage._apertadas).forEach(function (k) { o.keyMatrix[k] = true; });
     o.children.forEach(function (c) { ligar(c, stage); });
@@ -412,6 +490,7 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
   var SENTIDOS = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] }, avisouGrav = {};
   // move o objeto e devolve o sentido da gravidade, nas coordenadas do pai (null se não houver)
   function gravidade(o) {
+    if (o._arrasto) { o.gravitySpeedX = o.gravitySpeedY = 0; return null; } // na mão de alguém, não cai
     var g = o.gravity, f = Number(o.gravityForce) || 0, modo = o.gravityMode, s = null, d = Infinity;
     var constante = modo === null || modo === undefined || String(modo).trim().toLowerCase() === 'fixed';
     if (g && g._astr) { // sentido: um vetor de tamanho 1 até o alvo, a d de distância
@@ -564,7 +643,7 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
     var d = [m[0] * (tx - x0) + m[2] * (ty - y0), m[1] * (tx - x0) + m[3] * (ty - y0)], longe = Math.hypot(d[0], d[1]);
     var u = vazio();
     meus.forEach(function (e) { ponto(u, e.b.l, e.b.t); ponto(u, e.b.r, e.b.b); });
-    if (longe > 100 && longe > 2 * Math.max(u.r - u.l, u.b - u.t)) { // mudou de lugar
+    if (!o._arrasto && longe > 100 && longe > 2 * Math.max(u.r - u.l, u.b - u.t)) { // mudou de lugar
       refazer(); meus.forEach(function (e) { if (e.estado === 'solid') colocar(e, lista); });
       return;
     }
@@ -728,7 +807,7 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
     var stage = { root: raiz, left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
     oculto(stage, '_apertadas', {}); oculto(stage, '_corpos', null); oculto(stage, '_tela', 0); // _tela: quantas vezes a tela foi redesenhada
     var eixo = eixos(coordsystem), canvasInf = noCanvas(), vivo = true;
-    var lugar, cv, ctx, desenhar, raf, antes, voltas = 0, controles = null, porCodigo = {}, porToque = {};
+    var lugar, cv, ctx, desenhar, raf, antes, voltas = 0, controles = null, porCodigo = {}, porToque = {}, toque = null, ligado = false;
 
     // som: tudo passa por um volume só do Stage, que se cala na pausa e some com ele
     var mestre = null, musica = null, presos = [];
@@ -787,6 +866,206 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
       if (musica.vozes.every(function (v) { return v.i >= v.notas.length; })) musica = null;
     }
 
+    // ---- mouse ----
+    // Cada ponteiro (o mouse, ou um dedo) é acompanhado em separado; o principal é o que os valores mouseX, mouseY... mostram
+    var BITS = { left: 1, right: 2, middle: 4 }, ponteiros = {}, principal = null, lido = false, ouvem = false, sobre = [], onde = null, Rq = null, mira = null, clique = null, cursorAntes = null;
+    stage.cursor = null; stage.contextMenu = true; stage.touchControls = true; stage.stick = { x: 0, y: 0, angle: 0, distance: 0 };
+    EVENTOS.forEach(function (n) { if (n !== 'onMouseOver' && n !== 'onMouseOut') stage[n] = null; });
+    var INTERATIVO = 'a,button,input,select,textarea,label,summary,option,[contenteditable=""],[contenteditable="true"]';
+    function usaMouse() { return lido || ouvem || mira || EVENTOS.some(function (n) { return typeof stage[n] === 'function'; }); }
+    function procurarOuvintes() { ouvem = false; percorrer(raiz, function (o) { if (!ouvem && ouve(o)) ouvem = true; }); }
+    function meu(t) { // o que está sob o ponteiro é o jogo, e não um botão, uma janela ou um painel?
+      if (!lugar || !t || !t.closest) return false;
+      if (lugar.pagina === undefined) return t === lugar.el || t.id === 'canvas';
+      var p = t.closest('.astr-painel,.astr-toque'); if (p && p !== lugar.el) return false;
+      return (lugar.pagina || lugar.el.contains(t)) && !t.closest(INTERATIVO);
+    }
+    function noStage(x, y) { // da janela do navegador para o Stage
+      if (!cv || !M) return [0, 0]; if (!Rq) Rq = cv.getBoundingClientRect(); if (!Rq.width || !Rq.height) return [0, 0];
+      return [((x - Rq.left) * M.W / Rq.width - M.x) / M.z, ((y - Rq.top) * M.H / Rq.height - M.y) / M.z];
+    }
+    function posicao() {
+      if (mira && mira.dir && mira.obj.stage === stage) { var c = leva(matriz(mira.obj), 0, 0), k = mira.dir; return [c[0] + k[0] * mira.longe, c[1] + k[1] * mira.longe]; }
+      return onde ? noStage(onde[0], onde[1]) : [0, 0];
+    }
+    oculto(stage, '_mouse', function () { lido = true; return posicao(); });
+    oculto(stage, '_apertou', function (o) { lido = true; return Object.keys(ponteiros).some(function (i) { return ponteiros[i].botao !== null && ponteiros[i].alvo && dentro(ponteiros[i].alvo, o); }); });
+    oculto(stage, '_pegar', function (o, centro, id) { var p = noPai(o, id === undefined ? stage._mouse() : noStage(ponteiros[id].x, ponteiros[id].y)); lido = true; o._arrasto = { id: id, x: centro ? 0 : o.x - p[0], y: centro ? 0 : o.y - p[1] }; });
+    function botoes() { var b = { left: !!(mira && mira.usando), right: false, middle: false }; Object.keys(ponteiros).forEach(function (i) { var q = ponteiros[i]; if (q.botao === null) return; Object.keys(BITS).forEach(function (n) { if (q.mascara & BITS[n] && aceita(n)) b[n] = true; }); }); return b; }
+    function aceita(n) { return n === 'left' || (stage.contextMenu === false && lugar && lugar.pagina !== undefined); } // no fundo do Canvas Infinito, os outros botões são do pan
+    var VALORES = {
+      mouseX: function () { return stage._mouse()[0]; }, mouseY: function () { return stage._mouse()[1]; },
+      mouseAngle: function () { return stage.mouseFrom(0, 0).angle; }, mouseDistance: function () { return stage.mouseFrom(0, 0).distance; },
+      mouseDown: function () { lido = true; return botoes().left; }, mouseButtons: function () { lido = true; return botoes(); },
+      mouseInside: function () { lido = true; return !!(mira && mira.usando) || !!(principal !== null && ponteiros[principal] && ponteiros[principal].dentro); },
+      touches: function () { lido = true; return Object.keys(ponteiros).filter(function (i) { return ponteiros[i].tipo === 'touch' && ponteiros[i].botao !== null; }).map(function (i) { var q = ponteiros[i], p = noStage(q.x, q.y); return { id: +i, x: p[0], y: p[1] }; }); }
+    };
+    Object.keys(VALORES).forEach(function (n) { Object.defineProperty(stage, n, { enumerable: true, configurable: true, get: VALORES[n], set: function () { console.warn('Asteroids Engine: os valores do mouse são só para leitura.'); } }); });
+    stage.mouseFrom = function (x, y) { var p = stage._mouse(), a = x && x._astr ? leva(matriz(x), 0, 0) : [+x || 0, +y || 0]; return rumo(p[0] - a[0], p[1] - a[1]); };
+    function achar(p) { // o objeto mais à frente que se interessa pelo mouse
+      if (!ouvem) return null;
+      return (function ver(o, herda) {
+        if (!o.visible || o.alpha <= 0) return null;
+        herda = herda || ouve(o);
+        for (var i = o.children.length - 1; i >= 0; i--) { var a = ver(o.children[i], herda); if (a) return a; }
+        return herda && sente(o, p) ? o : null;
+      })(raiz, false);
+    }
+    function linhagem(o) { var l = []; for (; o; o = o.parent) l.push(o); return l; }
+    function avisar(o, n, info) { // chama a função do objeto; devolve false se ele não quer que o evento siga
+      if (typeof o[n] !== 'function') return true;
+      var q = o === stage ? [info.stageX, info.stageY] : desfaz(matriz(o), info.stageX, info.stageY);
+      try { return o[n](Object.assign({ type: n }, info, { x: q[0], y: q[1] })) !== false; } catch (e) { falhou(o, n, e); o[n] = null; return true; }
+    }
+    function disparar(n, alvo, info) { // do objeto para os pais, e por fim para o Stage
+      info.target = alvo || null;
+      for (var l = linhagem(alvo), i = 0; i < l.length; i++) { if (l[i].stage !== stage) break; if (!avisar(l[i], n, info)) return; }
+      if (vivo) avisar(stage, n, info);
+    }
+    function dados(q, x, y) { var p = noStage(q.x, q.y); return { stageX: p[0], stageY: p[1], dx: x || 0, dy: y || 0, button: q.botao || 'left', inside: true, wheel: 0, pointer: q.tipo, id: q.id }; }
+    function pairar() { // entradas e saídas; roda também a cada quadro, porque os objetos se movem sob um mouse parado
+      var q = principal === null ? null : ponteiros[principal], novo = q && q.dentro && ouvem && raiz.playing ? linhagem(achar(noStage(q.x, q.y))) : [], antes = sobre, i;
+      sobre = novo; q = q || { x: 0, y: 0, botao: null, tipo: 'mouse', id: 0 };
+      antes.forEach(function (o) { if (novo.indexOf(o) < 0 && o.stage === stage) avisar(o, 'onMouseOut', Object.assign(dados(q), { target: o, inside: false })); });
+      for (i = novo.length - 1; i >= 0; i--) if (antes.indexOf(novo[i]) < 0) avisar(novo[i], 'onMouseOver', Object.assign(dados(q), { target: novo[i] }));
+      apontar(q.dentro ? novo : null);
+    }
+    function apontar(l) { // o cursor: o do objeto, o automático ou o do Stage
+      var c = '', pega = false; if (l) { percorrerAte(l, function (o) { if (o.cursor) c = o.cursor; else if (o.draggable) c = o._arrasto ? 'grabbing' : 'grab'; else if (typeof o.onClick === 'function' || typeof o.onMousePress === 'function') c = 'pointer'; return c; }); pega = !!c; if (!c && stage.cursor) { c = stage.cursor; pega = true; } }
+      var e = lugar.pagina ? document.documentElement : lugar.el;
+      if (pega) { if (cursorAntes === null) cursorAntes = e.style.cursor; if (e.style.cursor !== c) e.style.cursor = c; } else if (cursorAntes !== null) { e.style.cursor = cursorAntes; cursorAntes = null; }
+    }
+    function percorrerAte(l, f) { for (var i = 0; i < l.length; i++) if (f(l[i])) return; }
+    var BOTOES = { 0: 'left', 1: 'middle', 2: 'right' };
+    function guardarPonteiro(e) {
+      var q = ponteiros[e.pointerId] || (ponteiros[e.pointerId] = { id: e.pointerId, tipo: e.pointerType || 'mouse', botao: null, alvo: null, andou: 0, dentro: false }), x = e.clientX, y = e.clientY;
+      q.antes = q.x === undefined ? [x, y] : [q.x, q.y]; q.x = x; q.y = y; q.dentro = meu(e.target);
+      if (principal === null || !ponteiros[principal] || (ponteiros[principal].botao === null && ponteiros[principal].tipo === 'touch') || q.tipo !== 'touch') principal = e.pointerId;
+      if (principal === e.pointerId && (q.dentro || q.botao !== null || onde)) onde = [x, y];
+      return q;
+    }
+    function apertou(e) {
+      Rq = null; procurarOuvintes(); var usa = usaMouse(), aqui = meu(e.target), b = BOTOES[e.button];
+      if (controles && !controles.win.contains(e.target)) { ligado = false; if (aqui && usa && b === 'left') { if (e.pointerType === 'touch' && jogando) { e.preventDefault(); e.stopPropagation(); } else jogando = false; ligado = true; if (e.pointerType === 'touch') jogando = true; } else jogando = false; }
+      if (!usa || !aqui || !b || !aceita(b)) return;
+      medir(); var q = guardarPonteiro(e); if (q.botao !== null) return; // um botão de cada vez
+      if (mira) mira.dir = null;
+      q.botao = b; q.mascara = e.buttons || BITS[b]; q.andou = 0; onde = principal === e.pointerId ? [q.x, q.y] : onde;
+      if (!raiz.playing || lugar.espera()) return;
+      var a = q.alvo = achar(noStage(q.x, q.y)); if (principal === e.pointerId) pairar();
+      if (b === 'left') percorrerAte(linhagem(a), function (o) { if (o.draggable) stage._pegar(o, false, e.pointerId); return o.draggable; });
+      disparar('onMousePress', a, dados(q));
+    }
+    function moveu(e) {
+      if (!ponteiros[e.pointerId] && !usaMouse()) { if (e.pointerType !== 'touch' && meu(e.target)) onde = [e.clientX, e.clientY]; return; }
+      if (e.pointerType === 'touch' && !ponteiros[e.pointerId]) return; // um dedo que não começou no jogo
+      Rq = null; var q = guardarPonteiro(e); if (!vivo || !raiz.playing || !M) return;
+      if (q.botao !== null && q.tipo === 'mouse' && e.buttons !== q.mascara) { // outro botão, com o primeiro ainda apertado, não gera pointerdown
+        var velha = q.mascara; q.mascara = e.buttons;
+        Object.keys(BITS).forEach(function (n) {
+          var era = velha & BITS[n], esta = e.buttons & BITS[n]; if (!era === !esta || !aceita(n) || q.botao === null) return;
+          if (n === q.botao) { var resto = Object.keys(BITS).filter(function (k) { return k !== n && e.buttons & BITS[k] && aceita(k); })[0]; largar(q, q.dentro); if (resto) q.botao = resto; }
+          else disparar(esta ? 'onMousePress' : 'onMouseRelease', achar(noStage(q.x, q.y)), Object.assign(dados(q), { button: n }));
+        });
+      }
+      if (q.antes[0] === q.x && q.antes[1] === q.y) return;
+      var a = noStage(q.antes[0], q.antes[1]), p = noStage(q.x, q.y), dx = p[0] - a[0], dy = p[1] - a[1]; q.andou += Math.hypot(q.x - q.antes[0], q.y - q.antes[1]);
+      if (q.botao !== null) disparar('onMouseDrag', q.alvo && q.alvo.stage === stage ? q.alvo : null, dados(q, dx, dy));
+      if (q.dentro) { if (principal === e.pointerId) pairar(); disparar('onMouseMove', achar(p), dados(q, dx, dy)); }
+    }
+    function soltou(e) {
+      var q = ponteiros[e.pointerId]; if (!q) return;
+      if (e.type === 'pointerup') { Rq = null; q.x = e.clientX; q.y = e.clientY; if (principal === e.pointerId) onde = [q.x, q.y]; }
+      largar(q, e.type === 'pointerup' && meu(e.target));
+    }
+    function largar(q, dentroDoJogo) {
+      var b = q.botao, a = q.alvo && q.alvo.stage === stage ? q.alvo : null, info = dados(q), fim = achar([info.stageX, info.stageY]); q.botao = null; q.alvo = null;
+      percorrer(raiz, function (o) { if (o._arrasto && o._arrasto.id === q.id) o._arrasto = null; });
+      if (b !== null && raiz.playing) {
+        info.button = b; info.inside = dentroDoJogo && (!a || !!fim && dentro(fim, a)); disparar('onMouseRelease', a, info);
+        if (info.inside && q.andou < (q.tipo === 'touch' ? 12 : 6)) {
+          disparar('onClick', a, Object.assign({}, info));
+          var t = performance.now(); if (clique && clique.a === a && clique.b === b && t - clique.t < 400) { clique = null; disparar('onDoubleClick', a, Object.assign({}, info)); } else clique = { a: a, b: b, t: t };
+        }
+      }
+      if (q.tipo === 'touch') { delete ponteiros[q.id]; if (principal === q.id) { pairarFora(); principal = null; } }
+    }
+    function pairarFora() { var q = ponteiros[principal]; if (q) q.dentro = false; pairar(); }
+    function rolou(e) {
+      if (!meu(e.target) || (lugar.pagina === undefined && !ligado)) return; procurarOuvintes();
+      var tem = typeof stage.onMouseWheel === 'function', q, a; percorrer(raiz, function (o) { if (typeof o.onMouseWheel === 'function') tem = true; }); if (!tem || !raiz.playing) return;
+      e.preventDefault(); e.stopPropagation(); Rq = null; q = { x: e.clientX, y: e.clientY, botao: null, tipo: 'mouse', id: 0 }; a = achar(noStage(q.x, q.y)); disparar('onMouseWheel', a, Object.assign(dados(q), { wheel: e.deltaY * (e.deltaMode ? 30 : 1) }));
+    }
+    function semMenu(e) { if (stage.contextMenu === false && meu(e.target)) e.preventDefault(); }
+    function semSelecao(e) { // arrastar no jogo não seleciona texto; e tira o foco de um campo, para as teclas valerem
+      if (!usaMouse() || !meu(e.target)) return; e.preventDefault(); var a = document.activeElement; if (a && a !== document.body && a.blur && e.type === 'mousedown') a.blur();
+    }
+    function ouvirMouse(sim) {
+      var f = sim ? 'addEventListener' : 'removeEventListener';
+      window[f]('pointerdown', apertou, true); window[f]('pointermove', moveu, true); window[f]('pointerup', soltou, true); window[f]('pointercancel', soltou, true);
+      window[f]('wheel', rolou, { capture: true, passive: false }); window[f]('contextmenu', semMenu, true); window[f]('mousedown', semSelecao, true); window[f]('dragstart', semSelecao, true);
+      if (!sim && lugar) apontar(null);
+    }
+    function arrastar() { // a cada quadro, leva os objetos arrastados até o ponteiro; quem é sólido ainda esbarra
+      percorrer(raiz, function (o) {
+        var a = o._arrasto; if (!a) return; if (a.id !== undefined && !ponteiros[a.id]) { o._arrasto = null; return; }
+        var p = noPai(o, a.id === undefined ? posicao() : noStage(ponteiros[a.id].x, ponteiros[a.id].y)), x = p[0] + a.x, y = p[1] + a.y, L = o.dragArea;
+        if (L) { if (L.left !== undefined) x = Math.max(L.left, x); if (L.right !== undefined) x = Math.min(L.right, x); if (L.top !== undefined) y = Math.max(L.top, y); if (L.bottom !== undefined) y = Math.min(L.bottom, y); }
+        if (o._px === null) { o._px = o.x; o._py = o.y; }
+        if (o.draggable !== 'y') o.x = x; if (o.draggable !== 'x') o.y = y;
+      });
+    }
+    function cuidarDoMouse() { // a cada quadro
+      Rq = null; if (voltas % 10 === 0) { procurarOuvintes(); tatear(); }
+      if (raiz.playing && !lugar.espera()) arrastar(); if (usaMouse()) pairar();
+    }
+    function tatear() { // enquanto o jogo usar o mouse, o dedo é dele: a página não rola nem amplia
+      if (lugar.pagina === undefined || !usaMouse()) return; if (lugar.pagina) { var d = document.documentElement; if (d.scrollHeight <= window.innerHeight + 2) d.style.touchAction = 'none'; } else { cv.style.touchAction = 'none'; if (lugar.el.classList.contains('astr-painel')) lugar.el.style.pointerEvents = 'auto'; }
+    }
+
+    // ---- direcional e botões na tela ----
+    stage.aimStick = function (o, longe) { if (o && !o._astr) { console.error('aimStick: o argumento precisa ser um AstrObj, ou null.'); return; } mira = o ? { obj: o, longe: +longe || 160, dir: null, usando: false } : null; if (controles) controles.sig = ''; if (toque) toque.sig = ''; };
+    function comToque() { return stage.touchControls === 'always' || (stage.touchControls !== false && aparelhoDeToque()); }
+    function mexerStick(p, x, y) {
+      var d = Math.hypot(x, y), k = d > 0.28 ? 1 : 0, lados = p.dir.left || p.dir.right, alturas = p.dir.up || p.dir.down, h = k && Math.abs(x) > (alturas ? d * 0.38 : 0.28), v = k && Math.abs(y) > (lados ? d * 0.38 : 0.28), t;
+      stage.stick = { x: x, y: y, angle: d ? Math.atan2(y, x) * 180 / Math.PI : stage.stick.angle, distance: Math.min(1, d) };
+      t = h && p.dir[x < 0 ? 'left' : 'right']; if (t) porToque.stickX = t; else delete porToque.stickX;
+      t = v && p.dir[y < 0 ? 'up' : 'down']; if (t) porToque.stickY = t; else delete porToque.stickY;
+      atualizar();
+    }
+    function montarToque(caixa, d, enfeitar) { // enche a caixa: direcional à esquerda; botões e, se houver, a mira à direita. Devolve os botões
+      var p = repartir(d.teclas, stage.touchControls), direita = document.createElement('div'), bs = document.createElement('div'), sticks = [], s;
+      direita.className = 'astr-dir'; bs.className = 'astr-bs';
+      if (p.dir) { s = direcional('astr-anda', 'Direcional', function (x, y, usando) { if (usando) jogando = true; mexerStick(p, x, y); }); sticks.push(s); caixa.appendChild(s); }
+      var botoesT = p.botoes.map(function (k) { var b = botaoDeTecla(k); enfeitar(b, k, d.teclas[k]); bs.appendChild(b); return b; });
+      if (botoesT.length) direita.appendChild(bs);
+      if (mira) { s = direcional('astr-mira', 'Mira', function (x, y, usando) {
+        var m = mira, n = Math.hypot(x, y), antes; if (!m) return; if (usando) jogando = true; if (usando && n > 0.2) m.dir = [x / n, y / n]; antes = m.usando; m.usando = usando && !!m.dir && (antes || n > 0.2);
+        if (antes !== m.usando) { var q = posicao(); disparar(m.usando ? 'onMousePress' : 'onMouseRelease', null, { stageX: q[0], stageY: q[1], dx: 0, dy: 0, button: 'left', inside: true, wheel: 0, pointer: 'stick', id: -1 }); }
+      }); sticks.push(s); direita.appendChild(s); }
+      caixa.appendChild(direita); caixa._sticks = sticks; return botoesT;
+    }
+    function botaoDeTecla(k) {
+      var b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.dataset.k = k;
+      b.addEventListener('pointerdown', function (e) {
+        if (e.button) return;
+        e.preventDefault(); e.stopPropagation(); window.focus();
+        try { b.setPointerCapture(e.pointerId); } catch (x) {}
+        jogando = true; porToque[e.pointerId] = k; atualizar();
+      });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { b.addEventListener(t, function (e) { if (porToque[e.pointerId]) { delete porToque[e.pointerId]; atualizar(); } }); });
+      b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      return b;
+    }
+    function soltarSticks() { [toque && toque.el, controles && controles.caixa].forEach(function (c) { if (c && c._sticks) c._sticks.forEach(function (s) { s.solta(); }); }); }
+    function tirarToque() { if (!toque) return; soltarSticks(); toque.el.remove(); toque = null; }
+    function controlesNaTela() { // na página; no Canvas Infinito, eles ficam na janela Controles
+      if (canvasInf) return; var d = declaradas(), quer = comToque() && (Object.keys(d.teclas).length || mira); if (!quer) { tirarToque(); return; }
+      var sig = JSON.stringify(d) + stage.touchControls + !!mira, tam = Math.round(Math.max(84, Math.min(136, M.H * 0.36, M.W * 0.36))); if (toque && toque.sig === sig) { if (toque.tam !== tam) { toque.tam = tam; toque.el.style.setProperty('--astr-tam', tam + 'px'); } toque.bs.forEach(function (b) { b.classList.toggle('on', !!stage._apertadas[b.dataset.k]); }); return; }
+      tirarToque(); css(); var el = document.createElement('div'); el.className = 'astr-toque'; el.style.position = lugar.pagina ? 'fixed' : 'absolute'; el.style.setProperty('--astr-tam', tam + 'px');
+      toque = { el: el, sig: sig, tam: tam, bs: montarToque(el, d, function (b, k, texto) { b.textContent = texto || rotulo(k); if (b.textContent.length > 7) b.style.fontSize = '11px'; }) }; lugar.el.appendChild(el);
+    }
+
     // câmera e painéis
     var alvo = null, paineis = [], fila = [], jogando = false;
     stage.follow = function (o) {
@@ -795,7 +1074,7 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
     };
     function camera(dt) {
       if (!alvo || alvo.stage !== stage) return;
-      if (lugar.pagina === undefined && controles && !controles.sobre && !jogando) return; // no Canvas, só segue quem está jogando
+      if (lugar.pagina === undefined && controles && !controles.sobre && !jogando && !ligado) return; // no Canvas, só segue quem está jogando
       var p = matriz(alvo); lugar.seguir([p[4], p[5]], dt); medir();
     }
     stage.addPanel = function (obj, position, width, height, title) {
@@ -831,14 +1110,13 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
       if (lugar && vivo) p.montar(); else fila.push(p);
       return p;
     };
-    function foraDosControles(e) { if (controles && !controles.win.contains(e.target)) jogando = false; }
 
     stage.remove = function () {
       if (!vivo) return; vivo = false;
       paineis.slice().forEach(function (p) { p.remove(); });
       musica = null; presos.slice().forEach(function (h) { h.stop(); });
       if (mestre) { mestre.disconnect(); mestre = null; }
-      window.removeEventListener('pointerdown', foraDosControles, true);
+      tirarToque(); ouvirMouse(false);
       cancelAnimationFrame(raf);
       document.removeEventListener('DOMContentLoaded', iniciar);
       window.removeEventListener('keydown', desceu, true); window.removeEventListener('keyup', subiu, true); window.removeEventListener('blur', soltar);
@@ -867,7 +1145,7 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
       ligar(raiz, stage);
       medir();
       window.addEventListener('keydown', desceu, true); window.addEventListener('keyup', subiu, true); window.addEventListener('blur', soltar);
-      window.addEventListener('pointerdown', foraDosControles, true);
+      ouvirMouse(true);
       if (canvasInf) janelaControles();
       fila.forEach(function (p) { p.montar(); }); fila = [];
       antes = performance.now(); raf = requestAnimationFrame(quadro);
@@ -920,6 +1198,7 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
       raf = requestAnimationFrame(quadro);
       var dt = Math.min(0.1, Math.max(0, agora - antes) / 1000); antes = agora;
       medir(); stage._tela++; stage._corpos = null;
+      voltas++; cuidarDoMouse();
       if (!lugar.espera()) avancar(raiz, dt);
       if (!vivo) return;
       camera(dt); sons();
@@ -930,7 +1209,7 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
       ctx.strokeStyle = ctx.fillStyle = getComputedStyle(lugar.el).color; // cor padrão: a do texto, para aparecer em qualquer tema
       padroes(ctx);
       pintar(raiz);
-      if (canvasInf && ++voltas % 20 === 0) janelaControles();
+      if (canvasInf) { if (voltas % 20 === 0) janelaControles(); } else controlesNaTela();
       if (controles) controles.pintar();
     }
 
@@ -970,11 +1249,15 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
         });
       });
     }
-    function soltar() { porCodigo = {}; porToque = {}; if (vivo) atualizar(); }
+    function soltar() {
+      porCodigo = {}; soltarSticks(); porToque = {}; if (!vivo) return; atualizar();
+      Object.keys(ponteiros).forEach(function (i) { if (ponteiros[i].botao !== null) largar(ponteiros[i], false); });
+    }
     function digitando(e) { var t = e.target; return !!(t && t.closest && t.closest('input,textarea,select,[contenteditable=""],[contenteditable="true"]')); }
     function desceu(e) {
       if (e.ctrlKey && e.key !== 'Control' || e.metaKey || e.altKey) return;
-      if (canvasInf ? !(controles && controles.sobre) : digitando(e)) return;
+      if (ligado && e.key === 'Escape' && !Object.prototype.hasOwnProperty.call(declaradas().teclas, 'escape')) { ligado = false; porCodigo = {}; atualizar(); return; }
+      if (canvasInf ? !(controles && (controles.sobre || (ligado && !digitando(e)))) : digitando(e)) return;
       var n = nome(e.key), d = declaradas().teclas, tem = Object.prototype.hasOwnProperty.call(d, n);
       if (tem) { e.preventDefault(); if (canvasInf) e.stopImmediatePropagation(); } // só as declaradas deixam de ir para a página
       if (canvasInf && !tem) return;
@@ -986,14 +1269,14 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
 
     // ---- Canvas Infinito: janela de controles, em forma de widget ----
     function janelaControles() {
-      var d = declaradas(), ks = Object.keys(d.teclas), sig = JSON.stringify(d);
+      var d = declaradas(), ks = Object.keys(d.teclas), sig = JSON.stringify(d) + comToque() + stage.touchControls + !!mira;
       if (controles) { if (controles.sig !== sig) controles.montar(d, sig); return; }
-      if (!ks.length) return;
+      if (!ks.length && !(mira && comToque())) return;
       css();
       var titulo = 'Controles', i = 1; while (window.exist(titulo)) titulo = 'Controles ' + (++i);
       var v = vistaCanvas(), estreita = v.W < 760, junto = Object.keys(d.juntas).length ? 20 : 0;
       var w = estreita ? v.W - 76 : Math.min(v.W - 24, Math.max(300, 40 + ks.reduce(function (s, k) { return s + (k === 'space' ? 150 : 78); }, 0)));
-      var h = 142 + junto, fn = 'appastrcontroles', eu;
+      var h = (comToque() ? 200 : 142) + junto, fn = 'appastrcontroles', eu;
       window[fn] = function (id) { eu = document.getElementById(id); };
       var win = window.run(titulo, fn, {}, w / v.z, h / v.z);
       win._minH = 110;
@@ -1004,27 +1287,16 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
           c.sig = sig;
           eu.innerHTML = '<div class="astr"><div class="astr-ks"></div><div class="astr-j"></div><div class="astr-s" role="status"></div></div>';
           var g = eu.querySelector('.astr-ks');
-          c.botoes = Object.keys(d.teclas).map(function (k) {
-            var b = document.createElement('button'), s = document.createElement('small');
-            b.type = 'button'; b.tabIndex = -1; b.textContent = rotulo(k); b.dataset.k = k; if (k === 'space') b.style.flexGrow = 2.2;
-            s.textContent = d.teclas[k]; if (d.teclas[k]) b.appendChild(s);
-            b.addEventListener('pointerdown', function (e) {
-              if (e.button) return;
-              e.preventDefault(); e.stopPropagation(); window.focus();
-              try { b.setPointerCapture(e.pointerId); } catch (x) {}
-              jogando = true; porToque[e.pointerId] = k; atualizar();
-            });
-            ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { b.addEventListener(t, function (e) { if (porToque[e.pointerId]) { delete porToque[e.pointerId]; atualizar(); } }); });
-            b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-            g.appendChild(b); return b;
-          });
+          var enfeite = function (b, k, texto) { b.textContent = rotulo(k); if (k === 'space') b.style.flexGrow = 2.2; if (texto) { var s = document.createElement('small'); s.textContent = texto; b.appendChild(s); } };
+          if (comToque()) { g.classList.add('duas'); g.style.setProperty('--astr-tam', (mira && estreita ? 92 : 112) + 'px'); soltarSticks(); c.caixa = g; c.botoes = montarToque(g, d, enfeite); }
+          else c.botoes = Object.keys(d.teclas).map(function (k) { var b = botaoDeTecla(k); enfeite(b, k, d.teclas[k]); g.appendChild(b); return b; });
           var j = Object.keys(d.juntas);
           eu.querySelector('.astr-j').textContent = j.map(function (k) { var a = d.juntas[k]; return a.keys.map(rotulo).join(' + ') + (a.label ? ': ' + a.label : ''); }).join('  ·  ');
         },
         pintar: function () {
           c.botoes.forEach(function (b) { b.classList.toggle('on', !!stage._apertadas[b.dataset.k]); });
-          var s = eu.querySelector('.astr-s'), toque = window.matchMedia && matchMedia('(hover: none)').matches;
-          var t = c.sobre ? (document.hasFocus() ? 'Teclado ligado' : 'Clique aqui para ligar o teclado') : toque ? 'Toque nas teclas' : 'Mouse aqui para usar o teclado';
+          var s = eu.querySelector('.astr-s'), toqueC = comToque();
+          var t = c.sobre || ligado ? (document.hasFocus() ? 'Teclado ligado' : 'Clique aqui para ligar o teclado') : toqueC ? 'Toque nas teclas' : usaMouse() ? 'Clique no jogo para ligar o teclado' : 'Mouse aqui para usar o teclado';
           if (s.textContent !== t) s.textContent = t;
         } };
       win.addEventListener('pointerenter', function (e) {
@@ -1032,7 +1304,7 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
         c.sobre = true;
         var a = document.activeElement; if (a && a.tagName === 'IFRAME') { a.blur(); window.focus(); }
       });
-      win.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') { c.sobre = false; porCodigo = {}; if (vivo) atualizar(); } });
+      win.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') { c.sobre = false; if (!ligado) { porCodigo = {}; if (vivo) atualizar(); } } });
       c.montar(d, sig);
     }
 
@@ -1040,6 +1312,31 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
     else document.addEventListener('DOMContentLoaded', iniciar); // script no <head>: espera a página existir
     return stage;
   };
+
+  // ---- toque: o direcional e os botões ----
+  var tocou = false; // um dedo já encostou na tela
+  window.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') tocou = true; }, true);
+  function aparelhoDeToque() { return tocou || !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches); }
+  function repartir(teclas, modo) { // que teclas viram direcional e quais viram botões
+    var tem = function (k) { return Object.prototype.hasOwnProperty.call(teclas, k); }, dir = {}, usadas = {};
+    [['up', 'w'], ['down', 's'], ['left', 'a'], ['right', 'd']].forEach(function (p) { var k = tem(p[1]) ? p[1] : tem(p[0]) ? p[0] : null; if (k) { dir[p[0]] = k; usadas[p[0]] = usadas[p[1]] = true; } });
+    var com = modo !== 'buttons' && Object.keys(dir).length > 1;
+    return { dir: com ? dir : null, botoes: Object.keys(teclas).filter(function (k) { return !com || !usadas[k]; }) };
+  }
+  function direcional(classe, titulo, mexeu) { // uma bola dentro de outra; mexeu(x, y, usando), de -1 a 1
+    var b = document.createElement('div'), n = document.createElement('i'), dedo = null;
+    b.className = 'astr-stick ' + classe; b.setAttribute('aria-label', titulo); b.appendChild(n);
+    function vai(e) {
+      var q = b.getBoundingClientRect(), R = q.width / 2, x = (e.clientX - q.left - R) / (R * 0.72), y = (e.clientY - q.top - R) / (R * 0.72), d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
+      n.style.transform = 'translate(' + x * R * 0.62 + 'px,' + y * R * 0.62 + 'px)'; mexeu(x, y, true);
+    }
+    b.addEventListener('pointerdown', function (e) { if (e.button || dedo !== null) return; e.preventDefault(); e.stopPropagation(); dedo = e.pointerId; try { b.setPointerCapture(dedo); } catch (x) {} b.classList.add('on'); vai(e); });
+    b.addEventListener('pointermove', function (e) { if (e.pointerId === dedo) vai(e); });
+    b.solta = function () { if (dedo === null) return; dedo = null; n.style.transform = ''; b.classList.remove('on'); mexeu(0, 0, false); };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { b.addEventListener(t, function (e) { if (e.pointerId === dedo) b.solta(); }); });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    return b;
+  }
 
   function css() {
     if (document.getElementById('astr-css')) return;
@@ -1050,7 +1347,16 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
       'background:var(--win-header);border:1px solid var(--win-border);border-bottom-width:3px;border-radius:4px;cursor:pointer;touch-action:none}' +
       '.astr button small{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:400;font-size:11px;color:var(--muted)}' +
       '.astr button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}.astr button.on small{color:inherit}' +
-      '.astr-j:empty{display:none}.astr-s{color:var(--muted)}';
+      '.astr-j:empty{display:none}.astr-s{color:var(--muted)}' +
+      '.astr-toque{left:0;right:0;bottom:0;z-index:2;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:0 max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));pointer-events:none;font:700 13px/1.1 system-ui,sans-serif;--astr-fundo:rgba(20,20,26,.34);--astr-linha:rgba(255,255,255,.75);--astr-bola:rgba(255,255,255,.85);--astr-letra:#fff}' +
+      '.astr-toque,.astr-toque *,.astr-stick{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-sizing:border-box}' +
+      '.astr-dir{display:flex;align-items:flex-end;justify-content:flex-end;gap:12px;margin-left:auto;min-width:0}' +
+      '.astr-bs{display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:10px;max-width:212px}' +
+      '.astr-toque button{pointer-events:auto;touch-action:none;width:66px;height:66px;padding:2px;border-radius:50%;font:inherit;color:var(--astr-letra);background:var(--astr-fundo);border:2px solid var(--astr-linha);overflow:hidden;overflow-wrap:anywhere;cursor:pointer}' +
+      '.astr-toque button.on,.astr-stick.on{background:rgba(20,20,26,.6)}' +
+      '.astr-stick{pointer-events:auto;touch-action:none;position:relative;flex:none;width:var(--astr-tam,132px);height:var(--astr-tam,132px);border-radius:50%;background:var(--astr-fundo,var(--win-header));border:2px solid var(--astr-linha,var(--win-border));cursor:grab}' +
+      '.astr-stick i{position:absolute;inset:0;margin:auto;width:42%;height:42%;border-radius:50%;background:var(--astr-bola,var(--accent));border:2px solid rgba(20,20,26,.35)}' +
+      '.astr .astr-stick.on{background:var(--win-header)}.astr-ks.duas{align-items:center;gap:14px}.astr-ks.duas .astr-dir{flex:1;height:100%;align-items:stretch}.astr-ks.duas .astr-bs{flex:1;min-width:44px;max-width:none;display:flex;flex-wrap:nowrap}.astr-ks.duas .astr-stick{align-self:center}';
     document.head.appendChild(s);
   }
 })();

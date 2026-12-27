@@ -88,6 +88,7 @@
     d.quadro = function () {
       var r = d.stage && d.stage.root;
       quadro.textContent = r && r.stage ? 'quadro ' + r.currentFrame : '';
+      if (ativo === d) teclas.hidden = !!$('.astr-toque', palco); // o engine já mostra os controles
       if (ativo === d && r) [].forEach.call(teclas.children, function (b) { b.classList.toggle('on', !!r.keyMatrix[b.dataset.k]); });
     };
 
