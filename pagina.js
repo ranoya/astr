@@ -125,6 +125,20 @@
     if (d && /Asteroids Engine|AstrStage|AstrObj|addChild/.test(t)) d.falha(t);
   };
 
+  // ---- baixar a skill: num site, é um link comum; dentro do claude.ai, o arquivo é oferecido por ele ----
+  (function () {
+    var link = $('#baixar-skill'), aviso = $('#skill-aviso'), salvar = null, arquivo = null;
+    if (!link || !window.claude || !window.claude.use) return;
+    window.claude.use('downloads').then(function (d) { salvar = d; });
+    fetch(link.getAttribute('href')).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) { arquivo = b; }).catch(function () {});
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (!salvar || !arquivo) { aviso.textContent = 'Ainda não está pronto, ou não é possível baixar por aqui. Tente de novo em alguns segundos.'; return; }
+      aviso.textContent = '';
+      salvar.save({ filename: 'asteroids-engine-skill.zip', data: arquivo }).then(function () { aviso.textContent = 'Arquivo salvo.'; }, function (x) { if (x && x.code !== 'declined') aviso.textContent = 'Não foi possível baixar aqui.'; });
+    });
+  })();
+
   // ---- montar ----
   function montar(guardado) {
     [].forEach.call(document.querySelectorAll('pre.cod'), function (p) {
@@ -159,7 +173,7 @@
         a.append(d.el, el('p', 'usa', 'Arquivo: <a class="mono" href="' + encodeURI(x.arquivo) + '">' + esc(x.arquivo) + '</a>'));
       }).catch(function () { a.append(el('p', 'erro', 'Não foi possível carregar ' + esc(x.arquivo) + '. A página precisa estar num servidor, com o arquivo na mesma pasta.')); });
     });
-    indice.push(['Mais', [['canvas-infinito', 'No Canvas Infinito']].concat([['exemplos', 'Exemplos completos']], window.ASTR_EXEMPLOS.map(function (x) { return ['exemplo-' + x.id, x.titulo]; }), [['limites', 'Limites da versão']])]);
+    indice.push(['Mais', [['canvas-infinito', 'No Canvas Infinito'], ['ia', 'Crie jogos com uma IA']].concat([['exemplos', 'Exemplos completos']], window.ASTR_EXEMPLOS.map(function (x) { return ['exemplo-' + x.id, x.titulo]; }), [['limites', 'Limites da versão']])]);
     demos.forEach(function (d) { if (guardado[d.id]) d.definir(guardado[d.id]); });
 
     // índice e busca
