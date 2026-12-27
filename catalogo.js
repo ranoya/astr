@@ -18,7 +18,7 @@ window.ASTR_EXEMPLOS = [
   },
   {
     id: 'blackfox', titulo: 'BlackFox (em construção)', arquivo: 'blackfox.js',
-    texto: 'Um jogo de nave visto de cima, com superfícies sólidas e sombras. Capture os losangos laranja para juntar até cinco drones: a formação e o tiro mudam a cada um. O terreno e as nuvens são gerados ao acaso, e o mundo dá a volta: o lado direito se liga ao esquerdo. O som de fundo é uma máquina que se monta sozinha a cada partida. De tempos em tempos surge a nave master, que se parte em seis, ou o behemoth, cujos raios varrem a tela. Mostra camadas de desenho, um cenário sem fim e a tela que acompanha a nave com um pequeno atraso.',
+    texto: 'Um jogo de nave visto de cima, com superfícies sólidas e sombras. Capture os losangos laranja para juntar até cinco drones: a formação e o tiro mudam a cada um. O terreno e as nuvens são gerados ao acaso, e o mundo dá a volta: o lado direito se liga ao esquerdo. O som de fundo é uma máquina que se monta sozinha a cada partida. De tempos em tempos surge a nave master, que se parte em seis, ou o behemoth, cujos três raios varrem a tela. No cenário, há vulcões em erupção e tempestades elétricas, que destroem os dois lados. Sete temas de cor, nas opções. Mostra camadas de desenho, um cenário sem fim e a tela que acompanha a nave com um pequeno atraso.',
     usa: ['draw', 'follow', 'addPanel', 'keyMatrix', 'playMusic', 'playSound']
   }
 ];
