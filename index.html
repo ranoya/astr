@@ -3,16 +3,204 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Asteroids Engine: página avulsa</title>
+<title>Asteroids Engine: documentação</title>
+<meta name="claude:search" content="Documentação do Asteroids Engine, um motor pequeno para jogos 2D em JavaScript inspirado no Stage e nos MovieClips do Flash. Cada função e propriedade tem explicação e um exemplo editável que roda na própria página; no fim, um catálogo de jogos completos com o código. Visual de palco branco sobre mesa cinza, com linha do tempo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Source+Code+Pro:wght@400;600&display=swap">
 <style>
-  :root { color-scheme: light dark; }
-  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: light-dark(#fff, #14151a); color: light-dark(#1c1c22, #eceef2); }
-  p { margin: 12px 16px; }
+/* Mesa cinza e palco branco, como no Flash; vermelho só para a cabeça de leitura e o que está ativo */
+:root{color-scheme:light dark;--mesa:light-dark(#d3d1cb,#2a2a29);--papel:light-dark(#f6f5f2,#1d1d1c);--palco:light-dark(#fff,#111110);--ink:light-dark(#1b1a18,#ecebe6);--fraco:light-dark(#5b5952,#a8a69e);--linha:light-dark(#b3b0a8,#474643);--ativo:light-dark(#c8161d,#ff6a5e);--sobre:light-dark(#fff,#1b1a18);--azul:light-dark(#1f5fa8,#8dbdf2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px;scroll-behavior:smooth}
+body{margin:0;background:var(--papel);color:var(--ink);font:16px/1.6 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:118%;line-height:1.08;margin:0;text-wrap:balance}
+code,pre,textarea,.mono{font-family:"Source Code Pro",ui-monospace,monospace}
+p code,li code,td code{font-size:.92em;color:var(--azul);overflow-wrap:anywhere}
+a{color:inherit;text-decoration-color:var(--ativo);text-underline-offset:3px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ativo);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<p>Página avulsa. Clique aqui e use A, D, W e espaço.</p>
+<style>
+.topo{background:var(--mesa);padding:28px 20px 34px}
+.topo>div{max-width:1240px;margin:auto}
+.topo h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+.topo p{max-width:62ch;margin:12px 0 22px;font-size:17px}
+.tempo{display:grid;grid-template-columns:84px minmax(0,1fr);background:var(--papel);border:1px solid var(--linha);border-bottom:0;font-size:13px;overflow:hidden}
+.tempo span{padding:3px 10px;border-right:1px solid var(--linha);border-top:1px solid var(--linha)}
+.tempo i{border-top:1px solid var(--linha);background:repeating-linear-gradient(90deg,transparent 0 calc(100%/60 - 1px),var(--linha) calc(100%/60 - 1px) calc(100%/60)),var(--mesa)}
+.agulha{grid-column:2;grid-row:1/4;position:relative;pointer-events:none}
+.agulha b{position:absolute;top:0;bottom:0;left:0;width:calc(100%/60);background:color-mix(in srgb,var(--ativo) 35%,transparent);border-left:2px solid var(--ativo)}
+</style>
+<header class="topo"><div>
+  <h1>Asteroids Engine</h1>
+  <p>Um motor pequeno para criar jogos e experimentos 2D em JavaScript, com o jeito de pensar do Flash: um palco, objetos dentro de objetos e um <code>onEnterFrame</code>. Tudo nesta página roda de verdade, e você pode mudar o código.</p>
+  <div class="tempo" aria-hidden="true">
+    <span style="grid-area:1/1">sol</span><i style="grid-area:1/2"></i>
+    <span style="grid-area:2/1">terra</span><i style="grid-area:2/2"></i>
+    <span style="grid-area:3/1">lua</span><i style="grid-area:3/2"></i>
+    <div class="agulha"><b id="agulha"></b></div>
+  </div>
+  <div id="abertura"></div>
+</div></header>
+
+<style>
+.corpo{max-width:1280px;margin:auto;padding:0 20px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:44px}
+.indice{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:26px 6px 26px 2px;font-size:15px}
+.indice input{width:100%;height:44px;padding:0 12px;font-size:16px;background:var(--palco);border:1px solid var(--linha);border-radius:0;margin-bottom:12px}
+.indice b{display:block;margin:14px 0 2px;font-stretch:110%}
+.indice a{display:block;padding:3px 0;text-decoration:none;color:var(--fraco);overflow-wrap:anywhere}
+.indice a.mono{font-size:14px}
+.indice a:hover,.indice a.aqui{color:var(--ativo)}
+.indice p{color:var(--fraco);margin:8px 0}
+main{padding:34px 0 80px}
+section{margin-bottom:64px}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:800;padding-top:14px;border-top:6px solid var(--ink);margin-bottom:14px}
+h2+p,.txt{max-width:68ch}
+.txt p{margin:0 0 10px}.txt ul{padding-left:20px;margin:0 0 10px}
+@media(max-width:900px){.corpo{display:block}.indice{position:static;height:auto;max-height:340px;border-bottom:1px solid var(--linha);padding-bottom:16px}.indice a{display:inline-block;margin-right:14px;padding:6px 0}}
+</style>
+<div class="corpo">
+<nav class="indice" aria-label="Índice"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar na documentação"><div id="lista"></div></nav>
+<main>
+
+<style>
+pre.cod{margin:12px 0 18px;padding:14px 16px;background:var(--palco);border:1px solid var(--linha);overflow-x:auto;font-size:14px;line-height:1.55}
+.passos{list-style:none;margin:18px 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;counter-reset:p}
+.passos li{background:var(--mesa);padding:12px;font-size:14px;line-height:1.4}
+.passos strong{display:block;font-size:16px;font-stretch:110%;margin-bottom:4px}
+.passos li.a{background:var(--ink);color:var(--papel)}
+.passos li.a code{color:inherit}
+table{border-collapse:collapse;width:100%;margin:12px 0 18px;font-size:15px}
+td,th{text-align:start;vertical-align:top;padding:8px 12px 8px 0;border-top:1px solid var(--linha)}
+@media(max-width:900px){.passos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section id="comecar"><h2>Começar</h2>
+<div class="txt"><p>Carregue o engine com uma linha. Depois dela, as funções estão disponíveis para o seu código.</p></div>
+<pre class="cod" data-l="html">&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;body&gt;
+  &lt;script src="https://astr2dengine.vercel.app/asteroids.js"&gt;&lt;/script&gt;
+  &lt;script&gt;
+    let bola = newAstrObj();                     // 1. cria um objeto
+    bola.draw = function (ctx) {                 // 2. diz como ele se desenha
+      ctx.arc(0, 0, 20, 0, 7);
+      ctx.fill();
+    };
+    bola.onEnterFrame = function () {            // 3. diz o que ele faz a cada quadro
+      this.x += 1;
+    };
+    createAstrStage(bola, "center center");      // 4. põe no palco
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre>
+<div class="txt"><p>São sempre esses quatro passos. Nos exemplos desta página, edite o código e aperte <strong>Rodar</strong>. Neles, o Stage é colocado no quadro ao lado; copiado para uma página sua, o mesmo código ocupa a página toda, ou o elemento que você indicar.</p></div>
+</section>
+
+<section id="mecanismo"><h2>Como o engine funciona</h2>
+<div class="txt"><p>O <strong>Stage</strong> é o que aparece na tela. Ele tem um único elemento <code>&lt;canvas&gt;</code> e um <strong>objeto raiz</strong>. A raiz pode conter outros objetos, que contêm outros, como os MovieClips do Flash. Os objetos não são elementos da página: são objetos JavaScript, desenhados de novo a cada atualização da tela.</p>
+<p>A cada quadro, cada objeto passa por estas etapas, nesta ordem:</p></div>
+<ol class="passos">
+<li><strong>Gravidade</strong>Move o objeto, se ele tiver <code>gravity</code>.</li>
+<li><strong>Contato</strong>Barra o movimento em objetos sólidos.</li>
+<li class="a"><strong>onEnterFrame</strong>O seu código roda aqui.</li>
+<li><strong>Contato</strong>Confere o que o seu código moveu.</li>
+<li><strong>Filhos</strong>Cada um passa pelas mesmas etapas.</li>
+<li><strong>Desenho</strong>O <code>draw</code> de cada objeto, do pai para os filhos.</li>
+</ol>
+<div class="txt">
+<p>As teclas são tratadas no instante em que são apertadas, entre um quadro e outro.</p>
+<ul>
+<li><strong>Coordenadas:</strong> <code>x</code> cresce para a direita e <code>y</code> cresce para baixo. A posição de um objeto é sempre contada a partir do pai; a da raiz, a partir do (0, 0) do Stage.</li>
+<li><strong>Tempo:</strong> cada objeto conta os próprios quadros. A velocidade não depende do monitor: 60 quadros por segundo são 60 em qualquer tela.</li>
+<li><strong>Ordem de desenho:</strong> quem entrou depois aparece por cima. Os filhos aparecem por cima do pai.</li>
+<li><strong>Erros:</strong> se o <code>onEnterFrame</code> ou o <code>draw</code> de um objeto falhar, o erro vai para o console e só aquele objeto para.</li>
+</ul></div>
+</section>
+
+<div id="referencia"></div>
+
+<section id="canvas-infinito"><h2>No Canvas Infinito</h2>
+<div class="txt"><p>O mesmo arquivo funciona numa página comum e dentro do Canvas Infinito. O engine percebe onde está, e o código do jogo não muda. O que um aluno cria no Canvas funciona também numa página avulsa.</p></div>
+<table class="stack"><thead><tr><th></th><th>Página avulsa</th><th>Canvas Infinito</th></tr></thead><tbody>
+<tr><td>Stage sem <code>place</code></td><td>A página toda</td><td>O fundo do canvas, por baixo das janelas</td></tr>
+<tr><td>O ponto (0, 0)</td><td>Acompanha o redimensionamento</td><td>Fica fixo onde o Stage nasceu, e segue o pan e o zoom</td></tr>
+<tr><td>Teclado</td><td>Funciona na página toda, menos em campos de texto</td><td>Funciona com o mouse sobre a janela Controles, que mostra as teclas declaradas e aceita toque</td></tr>
+<tr><td><code>follow()</code></td><td>O Stage se move, e o objeto fica no centro</td><td>O pan acompanha o objeto, enquanto se joga</td></tr>
+<tr><td><code>addPanel()</code></td><td>Um quadro no canto do Stage</td><td>Uma janela, em forma de widget</td></tr>
+<tr><td>Encerrar</td><td><code>stage.remove()</code></td><td><code>stage.remove()</code> ou fechar a janela Controles</td></tr>
+<tr><td><code>setPan()</code>, <code>setZoom()</code>, <code>miniMap()</code>, janelas</td><td>Existem, mas não fazem nada</td><td>Funcionam normalmente</td></tr>
+</tbody></table>
+<div class="txt"><p>Ao carregar, o engine cria a variável global <code>astrisalreadyloaded</code>. Vários exemplos abertos no mesmo Canvas podem consultá-la para não carregar o engine de novo:</p></div>
+<pre class="cod">function comEngine(jogo) {
+  if (typeof astrisalreadyloaded !== "undefined") { jogo(); return; }   // já está aqui
+  let s = document.createElement("script");
+  s.src = "https://astr2dengine.vercel.app/asteroids.js";
+  s.onload = jogo;                                                      // espera carregar
+  document.head.append(s);
+}
+
+comEngine(function () {
+  // o código do jogo
+});</pre>
+</section>
+
+<section id="exemplos"><h2>Exemplos completos</h2>
+<div class="txt"><p>Jogos inteiros, com o código que você pode editar, copiar ou baixar. Aperte <strong>Jogar</strong>; as teclas valem enquanto o exemplo estiver ativo e param quando você clica fora dele.</p></div>
+<div id="catalogo"></div>
+</section>
+
+<section id="limites"><h2>Limites da versão 0.1</h2>
+<div class="txt"><ul>
+<li>O contato entre sólidos e o <code>hitTest</code> usam o box do objeto, não o contorno do desenho.</li>
+<li>Uma plataforma sólida em movimento para ao encostar no herói; ela não o carrega.</li>
+<li>Numa página avulsa, o engine não mostra botões de toque. Os desta página são da documentação.</li>
+<li>Desenhos feitos com <code>Path2D</code> aparecem, mas não são medidos.</li>
+</ul></div>
+</section>
+</main></div>
+
+<style>
+.item{padding:26px 0;border-top:1px solid var(--linha)}
+.item h3{font-size:22px;font-weight:600;font-stretch:100%;overflow-wrap:anywhere}
+.item h3 a{text-decoration:none}
+.ficha{color:var(--fraco);font-size:15px;margin:4px 0 10px}
+.demo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);background:var(--mesa);border:1px solid var(--linha);margin-top:14px}
+.demo.larga{grid-template-columns:minmax(0,1fr)}
+.ed{position:relative;max-height:420px;overflow:auto;background:var(--papel);border-right:1px solid var(--linha)}
+.larga .ed{border:0;border-top:1px solid var(--linha);grid-row:2}
+.ed>div{position:relative;min-width:max-content;min-height:100%}
+.ed pre,.ed textarea{margin:0;padding:14px 16px;font-size:14px;line-height:1.55;white-space:pre;tab-size:2;border:0;letter-spacing:0}
+.ed pre{pointer-events:none;min-height:100%}
+.ed textarea{position:absolute;inset:0;width:100%;height:100%;resize:none;background:none;color:transparent;caret-color:var(--ink);overflow:hidden;border-radius:0}
+.ed textarea::selection{background:color-mix(in srgb,var(--azul) 35%,transparent)}
+.ed textarea:focus-visible{outline-offset:-3px}
+.lado{display:flex;flex-direction:column;padding:12px;gap:10px}
+.palco{position:relative;flex:1;min-height:240px;background:var(--palco) center/100% 100% no-repeat;color:var(--ink);overflow:hidden;box-shadow:0 1px 5px rgb(0 0 0/.25)}
+.larga .palco{min-height:430px}
+.palco .jogar{position:absolute;z-index:2;inset:auto 0 16px;margin:auto;width:max-content;height:48px;padding:0 26px;background:var(--ativo);color:var(--sobre);border:0;font-weight:700;font-size:17px;cursor:pointer}
+.barra,.teclas{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.barra button,.teclas button{min-height:44px;padding:0 14px;background:var(--papel);border:1px solid var(--linha);cursor:pointer;font-size:15px}
+.barra button:hover{border-color:var(--ink)}
+.barra .rodar{background:var(--ink);color:var(--papel);border-color:var(--ink);font-weight:600}
+.barra output{margin-left:auto;font-size:14px;color:var(--fraco);font-variant-numeric:tabular-nums}
+.teclas button{flex:1 0 64px;min-height:52px;font-weight:700;line-height:1.15;touch-action:none;user-select:none;-webkit-user-select:none;border-bottom-width:3px}
+.teclas small{display:block;font-weight:400;font-size:13px;color:var(--fraco)}
+.teclas button.on{background:var(--ativo);color:var(--sobre);border-color:var(--ativo)}.teclas .on small{color:inherit}
+.erro{margin:0;color:var(--ativo);font-size:14px;overflow-wrap:anywhere}.erro:empty{display:none}
+.k{color:light-dark(#8a1c7c,#e39ad8)}.s{color:light-dark(#22702f,#93cf98)}.c{color:var(--fraco);font-style:italic}.n{color:light-dark(#a34700,#f0ab6b)}.g{color:var(--azul)}
+.usa{font-size:15px;color:var(--fraco)}.usa a{margin-right:10px}
+#catalogo article{padding:28px 0;border-top:1px solid var(--linha)}
+#catalogo h3{font-size:28px;font-weight:700;margin-bottom:8px}
+@media(max-width:760px){.demo{grid-template-columns:minmax(0,1fr)}.lado{grid-row:1}.ed{border-right:0;border-top:1px solid var(--linha);max-height:340px}.palco{min-height:220px}.larga .palco{min-height:300px}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--linha)}.stack td{border:0;padding:3px 0}.stack td:nth-child(2)::before{content:"Página: ";font-weight:600}.stack td:nth-child(3)::before{content:"Canvas: ";font-weight:600}.stack td:first-child{font-weight:700}}
+</style>
 <script src="asteroids.js"></script>
-<script src="jogo-exemplo.js"></script>
+<script src="catalogo.js"></script>
+<script src="conteudo.js"></script>
+<script src="pagina.js"></script>
 </body>
 </html>

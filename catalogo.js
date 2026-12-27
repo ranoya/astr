@@ -15,5 +15,10 @@ window.ASTR_EXEMPLOS = [
     id: 'rali', titulo: 'Rali Vetorial', arquivo: 'rali-exemplo.js',
     texto: 'Um labirinto muito maior que a tela. Junte as dez bandeiras antes que o combustível acabe, fuja dos carros vermelhos e solte fumaça para deixá-los tontos. Cada bandeira vale mais que a anterior, e a marcada com ×2 dobra os pontos dali em diante. O labirinto é sorteado a cada fase. Mostra a tela que acompanha o carrinho, o radar num painel fixo, música escrita em notas e efeitos sonoros.',
     usa: ['follow', 'addPanel', 'playMusic', 'playSound', 'hitTest', 'keyAction']
+  },
+  {
+    id: 'blackfox', titulo: 'BlackFox (em construção)', arquivo: 'blackfox.js',
+    texto: 'Um jogo de nave visto de cima, com superfícies sólidas e sombras. Capture os losangos laranja para juntar até cinco drones: a formação e o tiro mudam a cada um. O terreno e as nuvens são gerados ao acaso, e o mundo dá a volta: o lado direito se liga ao esquerdo. O som de fundo é uma máquina que se monta sozinha a cada partida. De tempos em tempos surge a nave master, que se parte em seis, ou o behemoth, cujos raios varrem a tela. Mostra camadas de desenho, um cenário sem fim e a tela que acompanha a nave com um pequeno atraso.',
+    usa: ['draw', 'follow', 'addPanel', 'keyMatrix', 'playMusic', 'playSound']
   }
 ];
