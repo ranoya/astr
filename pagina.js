@@ -6,7 +6,7 @@
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
 
   // ---- cores do código ----
-  var RE = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\b(let|const|var|function|return|if|else|for|of|in|new|this|true|false|null|while)\b|\b(newAstrObj|cloneAstrObj|createAstrStage)\b|\b(\d+(?:\.\d+)?)\b/g;
+  var RE = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\b(let|const|var|function|return|if|else|for|of|in|new|this|true|false|null|while)\b|\b(newAstrObj|newAstrSprite|cloneAstrObj|createAstrStage|loadAstrImages)\b|\b(\d+(?:\.\d+)?)\b/g;
   function colorir(js) {
     var out = '', i = 0, m; RE.lastIndex = 0;
     while ((m = RE.exec(js))) { out += esc(js.slice(i, m.index)) + '<span class="' + (m[1] ? 'c' : m[2] ? 's' : m[3] ? 'k' : m[4] ? 'g' : 'n') + '">' + esc(m[0]) + '</span>'; i = RE.lastIndex; }
@@ -33,7 +33,7 @@
     d.parar = function (foto) {
       if (!d.stage) return;
       var c = $('canvas', palco);
-      if (foto && c) palco.style.backgroundImage = 'url(' + c.toDataURL() + ')';
+      if (foto && c) try { palco.style.backgroundImage = 'url(' + c.toDataURL() + ')'; } catch (e) {} // com imagens de outro site, o navegador não deixa copiar o quadro
       d.stage.remove(); d.stage = null; teclas.hidden = true;
       if (ativo === d) ativo = null;
     };

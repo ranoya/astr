@@ -1,6 +1,6 @@
 var astrisalreadyloaded = true; // para saber se o engine já foi carregado, antes de carregá-lo de novo
 //
-// -- ASTEROIDS ENGINE  0.1 ------------------------------------------------------------------
+// -- ASTEROIDS ENGINE  0.2 ------------------------------------------------------------------
 //
 // Motor pequeno para jogos e experimentos 2D na web. O mesmo arquivo funciona numa página avulsa e
 // dentro do Canvas Infinito: ele percebe onde está, e o código do jogo não muda.
@@ -16,6 +16,8 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
 // FUNÇÕES
 //   newAstrObj()                                 cria um objeto (o "MovieClip" do engine)
 //   cloneAstrObj(obj)                            cópia independente, com os valores atuais e os filhos
+//   newAstrSprite(imagem, opções)                cria um objeto que mostra uma imagem ou uma animação (veja "Sprite", abaixo)
+//   loadAstrImages(lista, pronto)                carrega as imagens antes de começar; pronto(falhas). Devolve também uma Promise
 //   createAstrStage(obj, coordsystem, place)     cria o Stage, com obj como raiz; devolve o Stage
 //       coordsystem  onde fica o ponto (0, 0): "top left" (padrão), "center center", "bottom right"...
 //                    x cresce para a direita e y para baixo, sempre
@@ -68,8 +70,13 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
 //   currentFrame     quantos quadros já rodou
 //   play()  pause()  a pausa vale para o objeto e para tudo o que está dentro dele
 //   onEnterFrame()   roda a cada quadro do objeto
-//   draw(ctx)        desenha o objeto, com o (0, 0) nele mesmo; ctx é o contexto 2D do <canvas>
-//   children, parent, addChild(obj), removeChild(obj)
+//   draw(ctx, layer) desenha o objeto, com o (0, 0) nele mesmo; ctx é o contexto 2D do <canvas>. layer é opcional (veja abaixo)
+//   children, parent, addChild(obj, layer), removeChild(obj)
+//   layer            a camada, entre os filhos do mesmo pai: um número maior aparece por cima. null (padrão) = na ordem de entrada.
+//                    Pode ser definida aqui, em addChild(obj, 3) ou como valor padrão no draw: function (ctx, layer = 3) { }
+//                    (se houver mais de um, vale a propriedade). Se só alguns têm camada, os outros recebem 0.1, 0.2, 0.3..., sempre
+//                    abaixo da menor camada positiva e acima de 0. Negativa: atrás do desenho do próprio pai. O que não é número é ignorado
+//   currentLayer     a camada em uso, com a numeração automática. Só para leitura
 //   stage            o Stage em que está (null fora dele)
 //   keyMatrix        teclas apertadas agora: this.keyMatrix.a, .space, .up, .down, .left, .right, .enter
 //   keyAction(tecla, função, rótulo)
@@ -101,8 +108,35 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
 //   startDrag(centro), stopDrag()    gruda o objeto no mouse, sem precisar apertar, e solta. centro = true: pelo (0, 0) dele
 //   dragging         true enquanto é arrastado
 //   cursor           o cursor sobre o objeto: "pointer", "crosshair", "none"... null (padrão) = automático
+//
+//   esqueletos: um osso é um AstrObj desenhado do (0, 0) dele para a direita
+//   boneLength       o comprimento: onde fica a ponta (padrão 0)
+//   addBone(osso, layer)    como addChild, mas prende o outro nesta ponta (e o torna "gaseous")
+//   reach(x, y) ou reach(obj)    gira este osso e os seguintes até a ponta do último chegar ao ponto, contado como x e y deste osso.
+//                    Devolve true se alcançou
+//   bend             1 (padrão) ou -1: o lado para o qual a corrente dobra
+//   minRotate, maxRotate    limites do giro de cada osso no reach (null = sem limite)
+//   stretch          false (padrão), true ou um número: os ossos esticam para alcançar. No draw, use boneLength * boneStretch
+//   setPose(p), getPose(), poseTo(p, quadros, "ease" ou "linear")    p = { coxa: 30, canela: { rotate: 45, y: 2 } }: valores pelo name
+//                    das partes, em qualquer nível dentro do objeto
+//   addMotion(nome, [poses], quadros ou { frames, loop, next, ease }), playMotion(nome, mistura), stopMotion(), motion, onMotionEnd(nome)
+//                    um movimento passa pelas poses; ease: "smooth" (padrão), "ease", "linear", "none". mistura: quadros para trocar
+//   addLeg(osso, x, y, grupo)    uma perna que anda sozinha: o pé fica plantado enquanto o corpo se move e dá um passo quando fica para
+//                    trás. x, y: onde descansa, a partir do corpo. grupo: as do mesmo número pisam juntas. Devolve { x, y, lifted... }
+//   stepDistance (14), stepTime (10), stepLift (0), stepGround(x, y) -> altura do chão, onStep(perna)    no corpo: ajustes das pernas
+//
 //   angleTo(alvo), distanceTo(alvo)       ângulo e distância até outro AstrObj, ou até um ponto (x, y) do mesmo pai
 //   localToStage(x, y), stageToLocal(x, y)    converte um ponto do objeto para o Stage e vice-versa: { x, y }
+//
+// Sprite: um AstrObj com imagem. Tem tudo o que está acima; o que o draw desenhar aparece por cima da imagem
+//   newAstrSprite("folha.png", { frameWidth: 24, frameHeight: 24, animations: { anda: "0-5", pula: { row: 1, loop: false } } })
+//   imagem           um endereço, vários em sequência ("fogo{1-6}.png" ou uma lista), uma imagem ou um <canvas>
+//   opções           a grade de uma folha: frameWidth e frameHeight, ou columns e rows; margin, spacing. frames, fps (12), loop, animations
+//   smooth (true), originX, originY (0.5: o ponto da imagem que fica no (0, 0)), animationSpeed (1)    opções e propriedades
+//   addAnimation(nome, quadros ou { frames, row, fps, loop, next, source })
+//   animate(nome)    troca de animação; se já for a atual, segue sem recomeçar (pode ser chamada a cada quadro)
+//   gotoAndPlay(quadro ou nome, quadro), gotoAndStop(...), nextFrame(), prevFrame()    quadros a partir de 0
+//   frame, totalFrames, animation, animating, loaded, onLoad(), onAnimationEnd(nome)
 //
 // Stage
 //   root, left, right, top, bottom, width, height    a parte visível agora, nas coordenadas do Stage
@@ -295,7 +329,7 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
       var fora = m, erro = null, fn = o.draw;
       N.save.call(ctx); N.beginPath.call(ctx);
       m = { box: vazio(), cam: vazio(), p: null, ini: null, T: [1, 0, 0, 1, 0, 0], rec: null, pilha: [], base: ctx.getTransform() };
-      try { o.draw(ctx); } catch (e) { erro = e || new Error('erro no draw'); }
+      try { if (o._sprite) desenharSprite(ctx, o); if (typeof fn === 'function') { if (o._camada === null) o.draw(ctx); else o.draw(ctx, o._camada); } } catch (e) { erro = e || new Error('erro no draw'); }
       for (var i = m.pilha.length; i > 0; i--) N.restore.call(ctx); // um save() sem restore() não vaza para os outros
       o._desenho = { fn: fn, box: m.box, tela: o.stage ? o.stage._tela : 0 };
       m = fora; N.restore.call(ctx);
@@ -305,7 +339,7 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
 
   var rascunho = null; // fora da tela: mede o que ainda não foi desenhado
   function areaDesenho(o) {
-    if (typeof o.draw !== 'function') return null;
+    if (typeof o.draw !== 'function' && !o._sprite) return null;
     var d = o._desenho;
     if (d && d.fn === o.draw && (o._medindo || (o.stage && o.stage._tela - d.tela <= 1))) return d.box; // a do último desenho na tela
     if (o._medindo) return null; // o draw() consultou o próprio tamanho antes de haver um
@@ -359,12 +393,22 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
   function oculto(o, k, v) { Object.defineProperty(o, k, { value: v, writable: true, configurable: true, enumerable: false }); }
   var BASE = {
     x: 0, y: 0, rotate: 0, scale: 1, scaleX: 1, scaleY: 1, alpha: 1, visible: true, gravity: null, gravityForce: 0, gravityMode: null, gravitySpeedX: 0, gravitySpeedY: 0,
-    materialState: 'solid',
+    materialState: 'solid', layer: null,
+    boneLength: 0, boneStretch: 1, bend: 1, stretch: false, minRotate: null, maxRotate: null, stepDistance: 14, stepTime: 10, stepLift: 0, stepGround: null, onStep: null, onMotionEnd: null,
     framerate: null, currentFrame: 0, playing: true,
     play: function () { this.playing = true; return this; },
     pause: function () { this.playing = false; return this; },
     onEnterFrame: null,
     draw: null,
+    addBone: function (o, layer) { return juntar(this, o, layer); },
+    reach: function (x, y) { return alcancar(this, x, y); },
+    getPose: function () { return lerPose(this); },
+    setPose: function (p) { return porPose(this, p); },
+    poseTo: function (p, quadros, ease) { return irPara(this, p, quadros, ease); },
+    addMotion: function (n, poses, op) { return novoMovimento(this, n, poses, op); },
+    playMotion: function (n, mistura) { return tocarMovimento(this, n, mistura); },
+    stopMotion: function () { if (this._rig) this._rig.toca = null; return this; },
+    addLeg: function (o, x, y, grupo) { return novaPerna(this, o, x, y, grupo); },
     onMousePress: null, onMouseRelease: null, onClick: null, onDoubleClick: null, onMouseOver: null, onMouseOut: null, onMouseMove: null, onMouseDrag: null, onMouseWheel: null,
     hitArea: null, draggable: false, dragArea: null, cursor: null,
     localToStage: function (x, y) { var p = leva(matriz(this), +x || 0, +y || 0); return { x: p[0], y: p[1] }; },
@@ -377,16 +421,17 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
     distanceTo: function (x, y) { var p = ate(this, x, y); return p.distance; },
     startDrag: function (centro) { if (this.stage) this.stage._pegar(this, !!centro); return this; },
     stopDrag: function () { this._arrasto = null; return this; },
-    addChild: function (o) {
+    addChild: function (o, layer) {
       if (!o || !o._astr) { console.error('addChild: o argumento precisa ser um AstrObj, criado com newAstrObj().'); return null; }
       for (var p = this; p; p = p.parent) if (p === o) { console.error('addChild: um objeto não pode ficar dentro de si mesmo.'); return null; }
       if (o.parent) o.parent.removeChild(o);
+      if (layer !== undefined) o.layer = numero(layer) ? layer : null;
       this.children.push(o); o.parent = this; ligar(o, this.stage);
       return o;
     },
     removeChild: function (o) {
       var i = this.children.indexOf(o); if (i < 0) return null;
-      this.children.splice(i, 1); o.parent = null; ligar(o, null);
+      this.children.splice(i, 1); o.parent = null; o._junta = false; o._camada = null; ligar(o, null);
       return o;
     },
     hitTest: function (o) {
@@ -406,7 +451,8 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
     oculto(o, 'parent', null); oculto(o, 'stage', null); oculto(o, '_astr', true); oculto(o, '_acc', 0);
     oculto(o, '_auto', true); oculto(o, '_w', 0); oculto(o, '_h', 0); oculto(o, '_desenho', null); oculto(o, '_medindo', false);
     oculto(o, '_px', null); oculto(o, '_py', null); oculto(o, '_sig', ''); oculto(o, '_estado', null); oculto(o, '_livre', null); oculto(o, '_fase', 0); oculto(o, '_arrasto', null);
-    Object.defineProperties(o, TAMANHO); Object.defineProperties(o, MOUSE);
+    oculto(o, '_camada', null); oculto(o, '_junta', false); oculto(o, '_rig', null); oculto(o, '_sprite', null);
+    Object.defineProperties(o, TAMANHO); Object.defineProperties(o, MOUSE); Object.defineProperties(o, SOLEITURA);
     return o;
   };
   // ---- mouse: medidas ----
@@ -446,7 +492,7 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
   window.cloneAstrObj = function (orig) {
     if (!orig || !orig._astr) { console.error('cloneAstrObj: o argumento precisa ser um AstrObj.'); return null; }
     var feitos = new Map();
-    (function criar(o) { feitos.set(o, window.newAstrObj()); o.children.forEach(criar); })(orig);
+    (function criar(o) { feitos.set(o, o._sprite ? vestir(window.newAstrObj(), copiaSprite(o._sprite)) : window.newAstrObj()); o.children.forEach(criar); })(orig);
     function copia(v) { // arrays e objetos simples são copiados; funções, imagens e outros AstrObj são os mesmos
       if (!v || typeof v !== 'object') return v;
       if (feitos.has(v)) return feitos.get(v);
@@ -459,12 +505,272 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
     }
     (function encher(o) {
       var n = feitos.get(o);
-      Object.keys(o).forEach(function (k) { if (k !== 'children' && k !== 'keyMatrix' && k !== 'touching' && !TAMANHO[k]) n[k] = copia(o[k]); });
-      n._auto = o._auto; n._w = o._w; n._h = o._h;
+      Object.keys(o).forEach(function (k) { if (k !== 'children' && k !== 'keyMatrix' && k !== 'touching' && !TAMANHO[k] && !(o._sprite && SPRITE[k])) n[k] = copia(o[k]); });
+      n._auto = o._auto; n._w = o._w; n._h = o._h; n._junta = o._junta;
+      if (o._rig) n._rig = copiaRig(o._rig, feitos);
       o.children.forEach(function (c) { var m = feitos.get(c); n.children.push(m); m.parent = n; encher(c); });
     })(orig);
     return feitos.get(orig);
   };
+
+  // ---- camadas ----
+  function numero(v) { return typeof v === 'number' && isFinite(v); }
+  var lidas = new WeakMap();
+  function camadaDoDraw(f) { // function (ctx, layer = 3): o número escrito como padrão do segundo parâmetro
+    if (typeof f !== 'function') return null;
+    if (lidas.has(f)) return lidas.get(f);
+    var m = /^[^(]*\(\s*[\w$]+\s*,\s*[\w$]+\s*=\s*([-+]?(?:\d+\.?\d*|\.\d+))\s*[,)]/.exec(Function.prototype.toString.call(f)), v = m ? parseFloat(m[1]) : null;
+    lidas.set(f, v); return v;
+  }
+  function camadaPedida(o) { return numero(o.layer) ? o.layer : camadaDoDraw(o.draw); }
+  // os filhos na ordem de desenho. lista.atras: quantos ficam atrás do desenho do pai (layer negativo).
+  // Sem nenhuma camada pedida, é a ordem natural. Se houver, quem não pediu recebe 0.1, 0.2, 0.3..., sempre abaixo da menor camada
+  // positiva pedida e acima de 0 (se não couberem, o passo diminui)
+  function emOrdem(o) {
+    var cs = o.children, n = cs.length, menor = Infinity, sem = 0, usa = false, i, v, L;
+    for (i = 0; i < n; i++) { v = cs[i]._camada = camadaPedida(cs[i]); if (v === null) sem++; else { usa = true; if (v > 0 && v < menor) menor = v; } }
+    if (!usa) { cs.atras = 0; return cs; }
+    var k = 0, dez = (sem + 1) / 10 <= menor || sem / 10 < menor;
+    for (i = 0; i < n; i++) if (cs[i]._camada === null) { k++; cs[i]._camada = dez ? k / 10 : menor * k / (sem + 1); }
+    L = cs.map(function (c, j) { return { c: c, j: j }; }).sort(function (a, b) { return a.c._camada - b.c._camada || a.j - b.j; }).map(function (e) { return e.c; });
+    for (i = 0; i < n && L[i]._camada < 0; i++); L.atras = i;
+    return L;
+  }
+  var SOLEITURA = {
+    currentLayer: { enumerable: false, configurable: true, get: function () {
+      if (!this.parent) return numero(this.layer) ? this.layer : camadaDoDraw(this.draw) || 0;
+      emOrdem(this.parent); return this._camada === null ? (this.parent.children.indexOf(this) + 1) / 10 : this._camada;
+    }, set: function () { console.warn('Asteroids Engine: currentLayer é só para leitura. Para escolher a camada, use layer.'); } },
+    motion: { enumerable: false, configurable: true, get: function () { return this._rig && this._rig.toca ? this._rig.toca.nome : null; }, set: function () { console.warn('Asteroids Engine: motion é só para leitura. Use playMotion() e stopMotion().'); } }
+  };
+
+  // ---- imagens ----
+  // Uma "fonte" é uma lista de pedaços: cada arquivo inteiro é um pedaço com um quadro; uma folha é um pedaço com vários, em grade.
+  // Tudo o que depende do tamanho da imagem só é calculado depois que ela carrega.
+  var IMAGENS = {}; // por endereço: vários sprites usam a mesma imagem
+  function imagem(src) {
+    if (src && typeof src === 'object') {
+      var pronta = function () { return src.complete !== false && (src.naturalWidth || src.videoWidth || src.width) > 0; };
+      if (!src._astrImagem) { oculto(src, '_astrImagem', { im: src, ok: pronta(), erro: false, espera: [], nome: 'imagem' }); if (!src._astrImagem.ok && src.addEventListener) ouvirImagem(src, src._astrImagem); }
+      return src._astrImagem;
+    }
+    src = String(src);
+    if (IMAGENS[src] && !IMAGENS[src].erro) return IMAGENS[src];
+    var im = new Image(), r = IMAGENS[src] = { im: im, ok: false, erro: false, espera: [], nome: src.length > 90 ? src.slice(0, 90) + '…' : src };
+    ouvirImagem(im, r); im.src = src; return r;
+  }
+  function ouvirImagem(im, r) {
+    var fim = function (ok) { if (r.ok || r.erro) return; r.ok = ok; r.erro = !ok; if (!ok) console.error('Asteroids Engine: não consegui carregar a imagem ' + r.nome); r.espera.splice(0).forEach(function (f) { f(r); }); };
+    im.addEventListener('load', function () { fim(true); }); im.addEventListener('error', function () { fim(false); });
+  }
+  function larg(r) { return r.im.naturalWidth || r.im.videoWidth || r.im.width || 0; }
+  function alt(r) { return r.im.naturalHeight || r.im.videoHeight || r.im.height || 0; }
+  function enderecos(src) { // "corre{1-8}.png" -> corre1.png ... corre8.png; {01-08} mantém os zeros
+    if (Array.isArray(src)) return src.reduce(function (l, s) { return l.concat(enderecos(s)); }, []);
+    var m = typeof src === 'string' && !/^data:/.test(src) && /^([\s\S]*?)\{(\d+)-(\d+)\}([\s\S]*)$/.exec(src); if (!m) return [src];
+    var a = +m[2], b = +m[3], casas = m[2].length > 1 && m[2][0] === '0' ? m[2].length : 0, l = [];
+    for (var i = a; a <= b ? i <= b : i >= b; i += a <= b ? 1 : -1) { var n = String(i); while (n.length < casas) n = '0' + n; l.push(m[1] + n + m[4]); }
+    return enderecos(l);
+  }
+  function novaFonte(src, op) {
+    var grade = op.frameWidth || op.frameHeight || op.columns || op.rows ? op : null;
+    return { grade: grade, ims: enderecos(src).map(imagem), limite: op.count > 0 ? Math.floor(op.count) : Infinity };
+  }
+  function fontePronta(F) { return F.ims.every(function (r) { return r.ok || r.erro; }); }
+  function medidas(F, r) { // a grade de uma folha: colunas, linhas e tamanho de cada quadro
+    var g = F.grade; if (!g || !r.ok) return { c: 1, l: 1, w: r.ok ? larg(r) : 0, h: r.ok ? alt(r) : 0, m: 0, e: 0 };
+    var m = +g.margin || 0, e = +g.spacing || 0, W = larg(r) - 2 * m, H = alt(r) - 2 * m, w = +g.frameWidth || 0, h = +g.frameHeight || 0, c = +g.columns || 0, l = +g.rows || 0;
+    if (!c) c = w ? Math.max(1, Math.floor((W + e + 0.01) / (w + e))) : 1; if (!l) l = h ? Math.max(1, Math.floor((H + e + 0.01) / (h + e))) : 1;
+    return { c: c, l: l, w: w || (W - e * (c - 1)) / c, h: h || (H - e * (l - 1)) / l, m: m, e: e };
+  }
+  function totalDe(F) { return Math.min(F.limite, F.ims.reduce(function (n, r) { var g = medidas(F, r); return n + g.c * g.l; }, 0)); }
+  function recorte(F, i) { // o quadro i da fonte: que imagem e que parte dela
+    for (var k = 0; k < F.ims.length; k++) { var r = F.ims[k], g = medidas(F, r), n = g.c * g.l; if (i < n) return r.ok ? { im: r.im, x: g.m + (i % g.c) * (g.w + g.e), y: g.m + Math.floor(i / g.c) * (g.h + g.e), w: g.w, h: g.h } : null; i -= n; }
+    return null;
+  }
+  function quadrosDe(v) { // 3, "0-5", "0-3,2,1", [0, 1, "4-7"] -> lista de números
+    if (Array.isArray(v)) return v.reduce(function (l, x) { return l.concat(quadrosDe(x)); }, []);
+    if (numero(v)) return [Math.floor(v)];
+    return String(v).split(',').reduce(function (l, p) { var m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(p); if (!m) { console.warn('Asteroids Engine: não entendi os quadros "' + p + '". Use, por exemplo, "0-5" ou [0, 1, 2].'); return l; } var a = +m[1], b = m[2] === undefined ? a : +m[2]; for (var i = a; a <= b ? i <= b : i >= b; i += a <= b ? 1 : -1) l.push(i); return l; }, []);
+  }
+  function listaDe(A) { // os quadros de uma animação, quando a imagem já permite saber
+    if (A.lista) return A.lista; if (!fontePronta(A.fonte)) return null;
+    var n = totalDe(A.fonte), l;
+    if (A.linha !== null) { var c = medidas(A.fonte, A.fonte.ims[0]).c; l = []; for (var i = 0; i < c; i++) l.push(A.linha * c + i); if (A.quadros) l = quadrosDe(A.quadros).map(function (q) { return A.linha * c + q; }); }
+    else if (A.quadros) l = quadrosDe(A.quadros); else { l = []; for (var j = 0; j < n; j++) l.push(j); }
+    var fora = l.filter(function (q) { return q >= n; }); if (fora.length) { console.warn('Asteroids Engine: a animação "' + A.nome + '" pede o quadro ' + fora[0] + ', mas a imagem só tem ' + n + ' (de 0 a ' + (n - 1) + ').'); l = l.filter(function (q) { return q < n; }); }
+    return A.lista = l;
+  }
+  function novaAnimacao(S, nomeA, d) {
+    if (typeof d === 'string' || typeof d === 'number' || Array.isArray(d)) d = { frames: d }; d = d || {};
+    var temGrade = d.frameWidth || d.frameHeight || d.columns || d.rows;
+    return { nome: nomeA, fonte: d.source ? novaFonte(d.source, temGrade ? d : (S.op.frameWidth || S.op.frameHeight) && enderecos(d.source).length === 1 ? Object.assign({}, S.op, { count: d.count, columns: 0, rows: 0 }) : d) : S.fonte, quadros: d.frames === undefined ? null : d.frames, linha: numero(d.row) ? d.row : null, fps: numero(d.fps) ? d.fps : S.fps, loop: d.loop !== false, next: d.next || null, lista: null };
+  }
+  function copiaSprite(S) { return Object.assign({}, S, { anims: Object.assign({}, S.anims) }); }
+  function comecarAnimacao(o, A, i, anda) { var S = o._sprite; S.A = A; S.i = i || 0; S.tempo = 0; S.anda = anda; S.acabou = false; }
+  function acharAnimacao(o, n) { var S = o._sprite; if (n === null || n === undefined) return S.toda; if (S.anims[n]) return S.anims[n]; if (!S.avisou) { S.avisou = true; console.warn('Asteroids Engine: a animação "' + n + '" não existe neste sprite. As que existem: ' + (Object.keys(S.anims).join(', ') || 'nenhuma') + '.'); } return null; }
+  function irAoQuadro(o, a, b, anda) { // ("andar"), ("andar", 2) ou (2)
+    var S = o._sprite, A = numero(a) ? S.A : acharAnimacao(o, a), i = numero(a) ? a : numero(b) ? b : 0; if (A) comecarAnimacao(o, A, Math.max(0, Math.floor(i)), anda); return o;
+  }
+  function animar(o, dt) { // um quadro do objeto se passou
+    var S = o._sprite, A = S.A, l = listaDe(A); avisarCarga(o); if (!S.anda || !l || !l.length) return;
+    S.tempo += dt * A.fps * (numero(o.animationSpeed) ? o.animationSpeed : 1);
+    while (Math.abs(S.tempo) >= 1 - 1e-9) {
+      var p = S.tempo > 0 ? 1 : -1; S.tempo -= p; var i = S.i + p;
+      if (i >= 0 && i < l.length) { S.i = i; continue; }
+      if (A.loop && !A.next) { S.i = p > 0 ? 0 : l.length - 1; continue; }
+      S.anda = false; S.tempo = 0;
+      if (A.next && S.anims[A.next]) comecarAnimacao(o, S.anims[A.next], 0, true);
+      if (typeof o.onAnimationEnd === 'function') try { o.onAnimationEnd(A.nome); } catch (e) { falhou(o, 'onAnimationEnd', e); o.onAnimationEnd = null; }
+      return;
+    }
+  }
+  function carregado(S) { return fontePronta(S.fonte) && Object.keys(S.anims).every(function (n) { return fontePronta(S.anims[n].fonte); }); }
+  function avisarCarga(o) { var S = o._sprite; if (S.avisouCarga || !carregado(S)) return; S.avisouCarga = true; if (typeof o.onLoad === 'function') try { o.onLoad(); } catch (e) { falhou(o, 'onLoad', e); } }
+  function desenharSprite(ctx, o) {
+    var S = o._sprite, A = S.A, l = listaDe(A), q = l && l.length ? recorte(A.fonte, l[Math.min(S.i, l.length - 1)]) : null, ox = numero(o.originX) ? o.originX : 0.5, oy = numero(o.originY) ? o.originY : 0.5;
+    if (q && q.w > 0 && q.h > 0) { var liso = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = !!o.smooth; ctx.drawImage(q.im, q.x, q.y, q.w, q.h, -q.w * ox, -q.h * oy, q.w, q.h); ctx.imageSmoothingEnabled = liso; return; }
+    var w = +(A.fonte.grade || {}).frameWidth || 0, h = +(A.fonte.grade || {}).frameHeight || 0, erro = A.fonte.ims.some(function (r) { return r.erro; });
+    if (erro) { w = w || 32; h = h || 32; ctx.save(); ctx.lineWidth = 1; ctx.strokeStyle = '#e5484d'; ctx.strokeRect(-w * ox, -h * oy, w, h); ctx.beginPath(); ctx.moveTo(-w * ox, -h * oy); ctx.lineTo(w - w * ox, h - h * oy); ctx.stroke(); ctx.restore(); } // imagem que não veio: um quadro vermelho no lugar
+    else if (w && h) { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0)'; ctx.fillRect(-w * ox, -h * oy, w, h); ctx.restore(); } // carregando: já ocupa o seu tamanho
+  }
+  var SPRITE = {
+    frame: { enumerable: true, configurable: true, get: function () { return this._sprite.i; }, set: function (v) { if (numero(+v)) { this._sprite.i = Math.max(0, Math.floor(+v)); this._sprite.tempo = 0; } } },
+    totalFrames: { enumerable: true, configurable: true, get: function () { var l = listaDe(this._sprite.A); return l ? l.length : 0; }, set: function () {} },
+    animation: { enumerable: true, configurable: true, get: function () { return this._sprite.A.nome; }, set: function (v) { this.animate(v); } },
+    animating: { enumerable: true, configurable: true, get: function () { return this._sprite.anda; }, set: function (v) { this._sprite.anda = !!v; } },
+    loaded: { enumerable: true, configurable: true, get: function () { return carregado(this._sprite); }, set: function () {} }
+  };
+  function vestir(o, S) { // faz de um AstrObj um sprite
+    o._sprite = S; Object.defineProperties(o, SPRITE);
+    return Object.assign(o, {
+      smooth: true, originX: 0.5, originY: 0.5, animationSpeed: 1, onLoad: null, onAnimationEnd: null,
+      addAnimation: function (n, d) { this._sprite.anims[n] = novaAnimacao(this._sprite, String(n), d); this._sprite.avisouCarga = false; return this; },
+      animate: function (n) { var A = acharAnimacao(this, n); if (A && A !== this._sprite.A) comecarAnimacao(this, A, 0, true); else if (A && !this._sprite.anda && A.loop) this._sprite.anda = true; return this; },
+      gotoAndPlay: function (a, b) { return irAoQuadro(this, a, b, true); },
+      gotoAndStop: function (a, b) { return irAoQuadro(this, a, b, false); },
+      nextFrame: function () { var n = this.totalFrames; this._sprite.anda = false; if (n) this.frame = Math.min(n - 1, this.frame + 1); return this; },
+      prevFrame: function () { this._sprite.anda = false; this.frame = Math.max(0, this.frame - 1); return this; }
+    });
+  }
+  window.newAstrSprite = function (src, op) {
+    op = Object.assign({}, op); if (!src || (Array.isArray(src) && !src.length)) { console.error('newAstrSprite: diga qual é a imagem, ou a lista de imagens.'); src = 'data:,'; }
+    var S = { op: op, fonte: novaFonte(src, op), fps: numero(op.fps) ? op.fps : 12, anims: {}, A: null, i: 0, tempo: 0, anda: true, avisou: false, avisouCarga: false };
+    S.toda = { nome: null, fonte: S.fonte, quadros: op.frames === undefined ? null : op.frames, linha: null, fps: S.fps, loop: op.loop !== false, next: null, lista: null }; S.A = S.toda;
+    var o = vestir(window.newAstrObj(), S);
+    ['smooth', 'originX', 'originY', 'animationSpeed', 'onLoad', 'onAnimationEnd'].forEach(function (k) { if (op[k] !== undefined) o[k] = op[k]; });
+    var nomes = Object.keys(op.animations || {}); nomes.forEach(function (n) { o.addAnimation(n, op.animations[n]); }); if (nomes.length) comecarAnimacao(o, S.anims[nomes[0]], 0, true); // começa pela primeira
+    return o;
+  };
+  window.loadAstrImages = function (lista, pronto) { // carrega antes de começar; pronto(falhas)
+    var L = enderecos(Array.isArray(lista) ? lista : [lista]).map(imagem);
+    var p = Promise.all(L.map(function (r) { return r.ok || r.erro ? r : new Promise(function (f) { r.espera.push(f); }); })).then(function () { return L.filter(function (r) { return r.erro; }).map(function (r) { return r.nome; }); });
+    if (typeof pronto === 'function') p.then(pronto);
+    return p;
+  };
+
+  // ---- rigging: ossos ----
+  // Um osso é um AstrObj desenhado do (0, 0) dele para a direita, com boneLength de comprimento. O que entra com addBone fica preso na
+  // ponta: girar o osso leva junto tudo o que vem depois.
+  function juntar(o, c, layer) {
+    var r = layer === undefined ? o.addChild(c) : o.addChild(c, layer); if (!r) return null;
+    c._junta = true; if (c.materialState === 'solid') c.materialState = 'gaseous'; // as partes de um corpo não barram umas às outras
+    if (!o.boneLength) console.warn('Asteroids Engine: addBone prende na ponta do osso, e este tem boneLength 0. Defina boneLength.');
+    prender(o); return c;
+  }
+  function prender(o) { o.children.forEach(function (c) { if (c._junta) { c.x = (+o.boneLength || 0) * (+o.boneStretch || 1); c.y = 0; } }); }
+  function corrente(o) { var l = [o], p = o, c; while ((c = p.children.filter(function (x) { return x._junta; })[0]) && c.boneLength > 0) { l.push(c); p = c; } return l; }
+  function menorGiro(a) { a %= 360; return a > 180 ? a - 360 : a <= -180 ? a + 360 : a; }
+  function limitar(o, g) { g = menorGiro(g); if (numero(o.minRotate) && g < o.minRotate) g = o.minRotate; if (numero(o.maxRotate) && g > o.maxRotate) g = o.maxRotate; return g; }
+  // gira o osso e os seguintes até a ponta do último chegar a (x, y), contado como o x e o y do osso, ou a outro AstrObj
+  function alcancar(o, x, y) {
+    if (x && x._astr) { var q = posicaoEm(x, o); if (!q) return false; x = q[0]; y = q[1]; }
+    var B = corrente(o), G = 180 / Math.PI, dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy), k = 1, soma = 0, lado = o.bend < 0 ? -1 : 1, i;
+    var L = B.map(function (b) { k *= Math.abs(b.scale * b.scaleX) || 1; var l = (+b.boneLength || 0) * k; soma += l; return l; }); if (!soma) return false;
+    var e = 1; if (o.stretch) { var max = numero(o.stretch) && o.stretch > 1 ? o.stretch : Infinity; if (d > soma || B.length === 1) e = Math.max(0.05, Math.min(max, d / soma)); }
+    B.forEach(function (b, j) { b.boneStretch = e; L[j] *= e; }); soma *= e;
+    var A = [], base = d ? Math.atan2(dy, dx) : o.rotate / G;
+    if (B.length === 1) A = [base];
+    else if (B.length === 2) {
+      var a = L[0], b = L[1], r = Math.max(Math.abs(a - b) + 1e-6, Math.min(a + b, d)), c1 = (a * a + r * r - b * b) / (2 * a * r), c2 = (a * a + b * b - r * r) / (2 * a * b);
+      var g1 = Math.acos(Math.max(-1, Math.min(1, c1))), g2 = Math.PI - Math.acos(Math.max(-1, Math.min(1, c2)));
+      A = [base - lado * g1, base - lado * g1 + lado * g2];
+    } else { // três ossos ou mais: da ponta para a base e da base para a ponta, algumas vezes
+      var P = [[0, 0]], ang = 0; B.forEach(function (b, j) { ang += b.rotate / G; P.push([P[j][0] + Math.cos(ang) * L[j], P[j][1] + Math.sin(ang) * L[j]]); });
+      var reto = P.every(function (p) { return Math.abs(p[0] * P[P.length - 1][1] - p[1] * P[P.length - 1][0]) < 0.01 * soma * soma; });
+      if (reto) for (i = 1; i < P.length - 1; i++) { P[i][0] += Math.sin(base) * lado * L[i] * 0.3; P[i][1] -= Math.cos(base) * lado * L[i] * 0.3; } // esticado, não saberia para que lado dobrar
+      var T = d > soma ? [dx / d * soma, dy / d * soma] : [dx, dy], n = P.length - 1, puxa = function (p, q, l) { var u = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1e-6; p[0] = q[0] + (p[0] - q[0]) / u * l; p[1] = q[1] + (p[1] - q[1]) / u * l; };
+      for (var v = 0; v < 14; v++) { P[n] = T.slice(); for (i = n - 1; i >= 0; i--) puxa(P[i], P[i + 1], L[i]); P[0] = [0, 0]; for (i = 1; i <= n; i++) puxa(P[i], P[i - 1], L[i - 1]); if (Math.hypot(P[n][0] - T[0], P[n][1] - T[1]) < 0.05) break; }
+      A = L.map(function (l, j) { return Math.atan2(P[j + 1][1] - P[j][1], P[j + 1][0] - P[j][0]); });
+    }
+    B.forEach(function (b, j) { b.rotate = limitar(b, (A[j] - (j ? A[j - 1] : 0)) * G); prender(b); });
+    return d <= soma + 0.01;
+  }
+
+  // ---- poses e movimentos: ângulos (ou outros valores) por nome de objeto ----
+  function rig(o) { return o._rig || (o._rig = { movs: {}, toca: null, pernas: [], px: null, py: null }); }
+  function partes(o) { var m = {}; (function ver(p) { p.children.forEach(function (c) { if (c.name !== undefined && c.name !== null && c.name !== '') (m[c.name] = m[c.name] || []).push(c); ver(c); }); })(o); return m; }
+  function lerPose(o) { var m = partes(o), p = {}; Object.keys(m).forEach(function (n) { p[n] = Math.round(menorGiro(m[n][0].rotate) * 100) / 100; }); return p; }
+  function abrir(p) { var r = {}; Object.keys(p || {}).forEach(function (n) { r[n] = numero(p[n]) ? { rotate: p[n] } : p[n] || {}; }); return r; }
+  function aplicar(o, f) { var m = partes(o); f(function (n, k, v) { (m[n] || []).forEach(function (c) { if (numero(v)) c[k] = v; }); }, m); }
+  function porPose(o, p) { p = abrir(p); if (o._rig) o._rig.toca = null; aplicar(o, function (poe) { Object.keys(p).forEach(function (n) { Object.keys(p[n]).forEach(function (k) { poe(n, k, p[n][k]); }); }); }); return o; }
+  function novoMovimento(o, nomeM, poses, op) {
+    if (numero(op)) op = { frames: op }; op = op || {}; if (!Array.isArray(poses) || !poses.length) { console.error('addMotion: o segundo parâmetro é a lista de poses.'); return o; }
+    var P = poses.map(abrir), canais = {}; P.forEach(function (p) { Object.keys(p).forEach(function (n) { Object.keys(p[n]).forEach(function (k) { canais[n + '\n' + k] = [n, k]; }); }); });
+    canais = Object.keys(canais).map(function (c) { // cada valor ao longo das poses; o que uma pose não diz fica como na anterior. Ângulos seguem pelo caminho mais curto
+      var n = canais[c][0], k = canais[c][1], ult = null, v = P.map(function (p) { return p[n] && numero(p[n][k]) ? p[n][k] : null; }), i; for (i = 0; i < v.length; i++) if (v[i] !== null) { ult = v[i]; } for (i = 0; i < v.length; i++) { if (v[i] === null) v[i] = ult; else ult = v[i]; }
+      if (k === 'rotate') for (i = 1; i < v.length; i++) v[i] = v[i - 1] + menorGiro(v[i] - v[i - 1]); return { n: n, k: k, v: v };
+    });
+    rig(o).movs[nomeM] = { nome: String(nomeM), canais: canais, n: P.length, q: Math.max(1, +op.frames || 10), loop: op.loop !== false, next: op.next || null, ease: op.ease || 'smooth' }; return o;
+  }
+  function comecarMovimento(o, M, mistura) { var de = {}, m = partes(o); M.canais.forEach(function (c) { if (m[c.n]) de[c.n + c.k] = m[c.n][0][c.k]; }); rig(o).toca = { M: M, nome: M.nome, t: 0, de: de, mist: 0, em: Math.max(0, numero(mistura) ? mistura : 6) }; }
+  function tocarMovimento(o, n, mistura) { var R = rig(o), M = R.movs[n]; if (!M) { console.warn('Asteroids Engine: o movimento "' + n + '" não existe neste objeto. Use addMotion.'); return o; } if (R.toca && R.toca.M === M) return o; comecarMovimento(o, M, mistura); return o; }
+  function irPara(o, p, quadros, ease) { var a = {}, m = partes(o); p = abrir(p); Object.keys(p).forEach(function (n) { if (!m[n]) return; a[n] = {}; Object.keys(p[n]).forEach(function (k) { a[n][k] = m[n][0][k]; }); }); novoMovimento(o, '(pose)', [a, p], { frames: numero(quadros) ? quadros : 10, loop: false, ease: ease || 'ease' }); comecarMovimento(o, rig(o).movs['(pose)'], 0); return o; }
+  function valorEm(M, v, t) { // o valor no instante t, em poses
+    var n = M.n, i = Math.floor(t), u = t - i, g = function (j) { if (!M.loop) return v[Math.max(0, Math.min(n - 1, j))]; var c = Math.floor(j / n); return v[((j % n) + n) % n] + c * M.volta; };
+    if (n === 1 || M.ease === 'none') return g(i); var a = g(i), b = g(i + 1); if (M.ease === 'linear') return a + (b - a) * u; if (M.ease === 'ease') { u = u * u * (3 - 2 * u); return a + (b - a) * u; }
+    var z = g(i - 1), c = g(i + 2); return a + 0.5 * u * (b - z + u * (2 * z - 5 * a + 4 * b - c + u * (3 * (a - b) + c - z))); // curva que passa por todas as poses, sem parar em cada uma
+  }
+  function avancarMovimento(o) {
+    var K = o._rig.toca, M = K.M, fim = M.loop ? M.n : M.n - 1, acabou = false; K.t += 1 / M.q; if (K.mist < K.em) K.mist++;
+    if (K.t >= fim - 1e-9) { if (M.loop) K.t %= M.n; else { K.t = fim; acabou = true; } }
+    aplicar(o, function (poe) { M.canais.forEach(function (c) {
+      M.volta = c.k === 'rotate' && M.loop ? Math.round((c.v[M.n - 1] + menorGiro(c.v[0] - c.v[M.n - 1]) - c.v[0]) / 360) * 360 : 0; var v = valorEm(M, c.v, K.t), de = K.de[c.n + c.k];
+      if (K.mist < K.em && numero(de)) { var f = K.mist / K.em; v = c.k === 'rotate' ? de + menorGiro(v - de) * f : de + (v - de) * f; } poe(c.n, c.k, v);
+    }); });
+    if (acabou) { o._rig.toca = null; if (M.next && o._rig.movs[M.next]) comecarMovimento(o, o._rig.movs[M.next], 6); if (typeof o.onMotionEnd === 'function') try { o.onMotionEnd(M.nome); } catch (e) { falhou(o, 'onMotionEnd', e); o.onMotionEnd = null; } }
+  }
+
+  // ---- pernas: cada pé fica plantado enquanto o corpo anda; quando fica para trás, dá um passo ----
+  function novaPerna(o, c, x, y, grupo) {
+    if (!c || !c._astr) { console.error('addLeg: o primeiro parâmetro é o osso de onde a perna começa.'); return null; }
+    if (!dentro(c, o)) o.addChild(c); if (c.materialState === 'solid') c.materialState = 'gaseous';
+    var R = rig(o), P = { bone: c, restX: +x || 0, restY: +y || 0, group: numero(grupo) ? grupo : R.pernas.length % 2, x: null, y: null, lifted: false, t: 0, de: null, ant: null };
+    R.pernas.push(P); return P;
+  }
+  function andarPernas(o) {
+    var L = o._rig.pernas, a = o.rotate * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), sx = o.scale * o.scaleX, sy = o.scale * o.scaleY, D = Math.max(2, Math.round(+o.stepTime || 10)), lim = Math.max(0.5, +o.stepDistance || 14), chao = typeof o.stepGround === 'function' ? o.stepGround : null, erro = {}, ar = {}, vez = null, maior = 0;
+    L.forEach(function (p) { // onde o pé descansaria agora, nas coordenadas do pai do corpo
+      var x = p.restX * sx, y = p.restY * sy, q = [o.x + x * c - y * s, o.y + x * s + y * c]; if (chao) q[1] = +chao.call(o, q[0], q[1]) || 0;
+      p.v = p.ant ? [q[0] - p.ant[0], q[1] - p.ant[1]] : [0, 0]; if (Math.hypot(p.v[0], p.v[1]) > lim * 3) p.x = null; p.ant = q; p.q = q; // saltou de lugar
+      if (p.x === null) { p.x = q[0]; p.y = q[1]; p.t = 0; } p.e = Math.hypot(q[0] - p.x, q[1] - p.y); var vv = Math.hypot(p.v[0], p.v[1]), falta = p.e;
+      if (vv > 0.1) falta = Math.max(((q[0] - p.x) * p.v[0] + (q[1] - p.y) * p.v[1]) / vv, Math.abs((q[0] - p.x) * p.v[1] - (q[1] - p.y) * p.v[0]) / vv); // andando, só conta quem ficou para trás ou de lado, e não quem acabou de pisar à frente
+      if (p.t) ar[p.group] = true; else erro[p.group] = Math.max(erro[p.group] || 0, falta);
+    });
+    var parado = L.every(function (p) { return Math.hypot(p.v[0], p.v[1]) < 0.1; });
+    if (!Object.keys(ar).length) Object.keys(erro).forEach(function (g) { if (erro[g] > (parado ? lim * 0.25 : lim * 0.55) && erro[g] > maior) { maior = erro[g]; vez = g; } }); // um grupo por vez, o mais atrasado
+    L.forEach(function (p) {
+      if (String(p.group) === vez && p.e > lim * 0.12) { p.t = 1; p.de = [p.x, p.y]; } p.alto = 0;
+      if (p.t) {
+        var k = p.t / D, u = k * k * (3 - 2 * k), px = p.q[0] + p.v[0] * D * 0.56, py = p.q[1] + p.v[1] * D * 0.56; if (chao) py = +chao.call(o, px, py) || 0;
+        p.x = p.de[0] + (px - p.de[0]) * u; p.y = p.de[1] + (py - p.de[1]) * u; p.alto = Math.sin(k * Math.PI) * (+o.stepLift || 0);
+        if (++p.t > D) { p.t = 0; p.alto = 0; if (typeof o.onStep === 'function') try { o.onStep(p); } catch (e) { falhou(o, 'onStep', e); o.onStep = null; } }
+      } else if (p.e > lim) { p.x = p.q[0] + (p.x - p.q[0]) * lim / p.e; p.y = p.q[1] + (p.y - p.q[1]) * lim / p.e; } // nenhum pé se afasta mais do que stepDistance
+      p.lifted = p.t > 0; var b = p.bone, w = [p.x, p.y - p.alto]; if (o.parent) w = leva(matriz(o.parent), w[0], w[1]); if (b.parent) w = desfaz(matriz(b.parent), w[0], w[1]); alcancar(b, w[0], w[1]);
+    });
+  }
+  function articular(o) { if (o._rig.toca) avancarMovimento(o); if (o._rig.pernas.length) andarPernas(o); }
+  function copiaRig(R, feitos) { return { movs: Object.assign({}, R.movs), toca: R.toca ? Object.assign({}, R.toca) : null, pernas: R.pernas.map(function (p) { return Object.assign({}, p, { bone: feitos.get(p.bone) || p.bone }); }) }; }
 
   function percorrer(o, f) { if (!o) return; f(o); o.children.slice().forEach(function (c) { percorrer(c, f); }); }
   function falhou(o, onde, e) { // um erro não derruba o resto nem se repete a cada quadro
@@ -907,8 +1213,11 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
       return (function ver(o, herda) {
         if (!o.visible || o.alpha <= 0) return null;
         herda = herda || ouve(o);
-        for (var i = o.children.length - 1; i >= 0; i--) { var a = ver(o.children[i], herda); if (a) return a; }
-        return herda && sente(o, p) ? o : null;
+        var L = emOrdem(o), a; // na ordem em que são desenhados, do último para o primeiro
+        for (var i = L.length - 1; i >= L.atras; i--) if ((a = ver(L[i], herda))) return a;
+        if (herda && sente(o, p)) return o;
+        for (i = L.atras - 1; i >= 0; i--) if ((a = ver(L[i], herda))) return a;
+        return null;
       })(raiz, false);
     }
     function linhagem(o) { var l = []; for (; o; o = o.parent) l.push(o); return l; }
@@ -1176,6 +1485,8 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
         }
         if (o.stage !== stage) return;
         mover(o, null);
+        if (o._sprite) animar(o, 1 / fps);
+        if (o._rig) articular(o);
         if (!o.playing) return;
       }
       o.children.slice().forEach(function (c) { avancar(c, dt); });
@@ -1184,11 +1495,13 @@ var astrisalreadyloaded = true; // para saber se o engine já foi carregado, ant
       if (!o.visible || o.alpha <= 0) return;
       ctx.save();
       ctx.translate(o.x, o.y); ctx.rotate(o.rotate * Math.PI / 180); ctx.scale(o.scale * o.scaleX, o.scale * o.scaleY); ctx.globalAlpha *= Math.min(1, o.alpha);
-      if (typeof o.draw === 'function') {
+      var L = emOrdem(o), i;
+      for (i = 0; i < L.atras; i++) pintar(L[i]); // layer negativo: atrás do desenho do próprio pai
+      if (typeof o.draw === 'function' || o._sprite) {
         var erro = desenhar(o);
         if (erro) { falhou(o, 'draw', erro); o.draw = null; }
       }
-      o.children.forEach(pintar);
+      for (i = L.atras; i < L.length; i++) pintar(L[i]);
       ctx.restore();
     }
 

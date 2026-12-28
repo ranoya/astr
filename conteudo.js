@@ -25,7 +25,7 @@ terra.addChild(lua);              // a lua vai junto com a terra
 createAstrStage(sol, "center center");`;
 
 window.ASTR_REFERENCIA = [
-{ id: 'funcoes', titulo: 'Funções', texto: '<p>Três funções bastam: uma cria objetos, outra os copia e a terceira os põe na tela.</p>', itens: [
+{ id: 'funcoes', titulo: 'Funções', texto: '<p>Três funções bastam: uma cria objetos, outra os copia e a terceira os põe na tela. Para usar imagens há mais duas, na seção <a href="#imagens">Imagens e animações</a>.</p>', itens: [
 { nome: 'newAstrObj()', id: 'newAstrObj', ficha: 'Devolve um AstrObj novo. Não recebe parâmetros.',
   texto: '<p>Cria um objeto com todas as propriedades descritas abaixo, nos valores iniciais. Você pode acrescentar as suas, como <code>vida</code> ou <code>velocidade</code>. Se der a ele um <code>name</code>, as mensagens de erro usarão esse nome.</p>',
   codigo: `let caixa = newAstrObj();
@@ -262,8 +262,8 @@ bola.onEnterFrame = function () {
 };
 
 createAstrStage(bola, "center center");` },
-{ nome: 'draw(ctx)', id: 'draw', ficha: 'Função. Começa em null.',
-  texto: '<p>Desenha o objeto. O (0, 0) do desenho é a posição do objeto. <code>ctx</code> é o contexto 2D do <code>&lt;canvas&gt;</code>, com os comandos de sempre: <code>moveTo</code>, <code>lineTo</code>, <code>arc</code>, <code>fillRect</code>, <code>fillText</code>, <code>drawImage</code>.</p><p>A cada chamada, o caminho começa vazio (não precisa de <code>beginPath</code>), a linha tem 2 de espessura e a cor é a do texto da página. O que você mudar no <code>ctx</code> não afeta os outros objetos.</p><p>Um objeto sem <code>draw</code> é só um grupo.</p>',
+{ nome: 'draw(ctx, layer)', id: 'draw', ficha: 'Função. Começa em null.',
+  texto: '<p>Desenha o objeto. O (0, 0) do desenho é a posição do objeto. <code>ctx</code> é o contexto 2D do <code>&lt;canvas&gt;</code>, com os comandos de sempre: <code>moveTo</code>, <code>lineTo</code>, <code>arc</code>, <code>fillRect</code>, <code>fillText</code>, <code>drawImage</code>.</p><p>A cada chamada, o caminho começa vazio (não precisa de <code>beginPath</code>), a linha tem 2 de espessura e a cor é a do texto da página. O que você mudar no <code>ctx</code> não afeta os outros objetos.</p><p>Um objeto sem <code>draw</code> é só um grupo.</p><p>O segundo parâmetro é opcional: é a camada em que o objeto está sendo desenhado. Escrito com um valor, <code>function (ctx, layer = 3)</code>, ele também escolhe a camada. Veja <a href="#layer">layer</a>.</p>',
   codigo: `let casa = newAstrObj();
 casa.draw = function (ctx) {
   ctx.fillStyle = "#1f7ac8";
@@ -322,8 +322,8 @@ createAstrStage(mundo, "center center");` }
 ] },
 
 { id: 'arvore', titulo: 'AstrObj: objetos dentro de objetos', texto: '<p>Os atores do jogo entram no palco quando são colocados dentro da raiz, ou dentro de algo que já está nela.</p>', itens: [
-{ nome: 'addChild(obj), removeChild(obj)', id: 'addChild', ficha: 'Funções. Devolvem o objeto, ou null se não der certo.',
-  texto: '<p><code>addChild</code> põe um objeto dentro deste, por cima dos que já estão. Se ele estava em outro pai, muda de lugar. <code>removeChild</code> tira; o objeto continua existindo e pode voltar.</p>',
+{ nome: 'addChild(obj, layer), removeChild(obj)', id: 'addChild', ficha: 'Funções. Devolvem o objeto, ou null se não der certo.',
+  texto: '<p><code>addChild</code> põe um objeto dentro deste, por cima dos que já estão. Se ele estava em outro pai, muda de lugar. <code>removeChild</code> tira; o objeto continua existindo e pode voltar.</p><p>Com o segundo parâmetro, um número, o objeto entra numa camada: <code>addChild(nuvem, 5)</code>. Veja <a href="#layer">layer</a>.</p>',
   codigo: `let mundo = newAstrObj();
 
 mundo.onEnterFrame = function () {
@@ -342,8 +342,41 @@ mundo.onEnterFrame = function () {
 };
 
 createAstrStage(mundo, "center center");` },
+{ nome: 'layer, currentLayer', id: 'layer', ficha: 'layer: número ou null, inicial null. currentLayer: número, só para leitura.',
+  texto: '<p>A ordem de desenho entre os filhos de um mesmo pai: camadas maiores aparecem por cima. Sem camada nenhuma, vale a ordem de entrada. Há três jeitos de escolher, e qualquer um basta:</p><ul><li><code>obj.layer = 5</code>, que pode mudar a qualquer momento;</li><li><code>pai.addChild(obj, 5)</code>;</li><li><code>obj.draw = function (ctx, layer = 5) { ... }</code>. Se <code>layer</code> também estiver definido, ele vence.</li></ul><p>Quando só alguns têm camada, os outros recebem 0.1, 0.2, 0.3..., na ordem de entrada. Assim, ficam acima da camada 0 e abaixo da menor camada positiva. <code>currentLayer</code> diz o valor em uso. Uma <strong>camada negativa</strong> põe o filho atrás do desenho do próprio pai. Valores que não são números são ignorados. O mouse segue a mesma ordem; as camadas não mudam a ordem em que os <code>onEnterFrame</code> rodam.</p>',
+  codigo: `let mundo = newAstrObj();
+
+function disco(cor, x, y, raio) {
+  let o = newAstrObj();
+  o.materialState = "gaseous";
+  o.x = x; o.y = y;
+  o.draw = function (ctx) {
+    ctx.fillStyle = cor;
+    ctx.arc(0, 0, raio, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "bold 15px sans-serif";
+    ctx.fillText(this.currentLayer, 0, 5);
+  };
+  return o;
+}
+
+let planeta = disco("#1f7ac8", 0, 0, 48);
+mundo.addChild(planeta, 1);
+
+mundo.addChild(disco("#6b7280", -45, -30, 30));    // sem camada: 0.1
+mundo.addChild(disco("#6b7280", -70, 0, 30));      // sem camada: 0.2
+
+let lua = disco("#e8a317", 0, 0, 18);
+lua.onEnterFrame = function () {
+  let t = this.currentFrame / 30;
+  this.x = Math.cos(t) * 90;
+  this.y = Math.sin(t) * 24;
+  this.layer = this.y > 0 ? 2 : 0;                 // passa na frente e atrás do planeta
+};
+mundo.addChild(lua);
+
+createAstrStage(mundo, "center center");` },
 { nome: 'children, parent, stage', id: 'children', ficha: 'children é um array; parent e stage são null fora do palco.',
-  texto: '<p><code>children</code> lista os filhos, na ordem em que são desenhados. <code>parent</code> é o objeto que contém este. <code>stage</code> é o Stage em que ele está. Leia essas propriedades; para mudar a árvore, use <code>addChild</code> e <code>removeChild</code>.</p>',
+  texto: '<p><code>children</code> lista os filhos, na ordem em que entraram. É também a ordem de desenho, se nenhum usar <a href="#layer">layer</a>. <code>parent</code> é o objeto que contém este. <code>stage</code> é o Stage em que ele está. Leia essas propriedades; para mudar a árvore, use <code>addChild</code> e <code>removeChild</code>.</p>',
   codigo: `let fila = newAstrObj();
 for (let i = 0; i < 6; i++) {
   let p = newAstrObj();
@@ -358,6 +391,250 @@ fila.onEnterFrame = function () {
   });
 };
 createAstrStage(fila, "center center");` }
+] },
+
+{ id: 'imagens', titulo: 'Imagens e animações', texto: '<p>Para usar desenhos feitos em outro programa: um arquivo, vários em sequência ou uma folha com todos os quadros. As imagens desta página estão na pasta <code>imagens</code>; numa página sua, use o endereço das suas.</p>', itens: [
+{ nome: 'newAstrSprite(imagem, opções)', id: 'newAstrSprite', ficha: 'Devolve um AstrObj que mostra uma imagem. Tem tudo o que os outros têm.',
+  texto: '<p>Um sprite <strong>é um AstrObj</strong>: tem <code>x</code>, <code>rotate</code>, <code>gravity</code>, <code>onEnterFrame</code>, <code>hitTest</code> e filhos. Pode ser o próprio personagem ou entrar com <code>addChild</code> dentro de outro objeto. O <code>draw</code> continua livre: o que ele desenha aparece por cima da imagem.</p><p>A <code>imagem</code> pode ser:</p><ul><li>o endereço de um arquivo, <code>"heroi.png"</code>;</li><li>vários arquivos em sequência, <code>"chama-{1-6}.png"</code> (ou <code>{01-06}</code>, com zeros) ou <code>["a.png", "b.png"]</code>;</li><li>uma imagem ou um <code>&lt;canvas&gt;</code> que você já tenha.</li></ul><p>Se o arquivo é uma <strong>folha</strong>, com os quadros em grade, diga o tamanho de cada um: <code>frameWidth</code> e <code>frameHeight</code>, ou <code>columns</code> e <code>rows</code>. Se houver, diga também <code>margin</code> (a borda) e <code>spacing</code> (o vão entre os quadros). Os quadros são contados a partir de 0, da esquerda para a direita e de cima para baixo.</p><p>Outras opções, que também são propriedades: <code>smooth</code> (<code>false</code> mantém os pixels nítidos ao ampliar), <code>originX</code> e <code>originY</code> (o ponto da imagem que fica no (0, 0) do objeto, de 0 a 1; o padrão, 0.5, é o centro).</p>',
+  codigo: `let mundo = newAstrObj();
+
+// uma folha: uma imagem só, com quadros de 24 x 24
+let heroi = newAstrSprite("imagens/corredor.png", {
+  frameWidth: 24, frameHeight: 24, frames: "6-11", fps: 12, smooth: false
+});
+heroi.scale = 4;
+heroi.x = -60;
+mundo.addChild(heroi);
+
+// uma sequência: seis arquivos
+let chama = newAstrSprite("imagens/chama-{1-6}.png", { fps: 10, smooth: false });
+chama.scale = 4;
+chama.x = 70;
+chama.originY = 1;                // o (0, 0) fica na base da chama
+chama.y = 40;
+mundo.addChild(chama);
+
+createAstrStage(mundo, "center center");` },
+{ nome: 'animations, animate(nome), addAnimation(nome, animação)', id: 'animate', ficha: 'Animações com nome, tiradas da mesma folha ou de outros arquivos.',
+  texto: '<p>Dê um nome a cada trecho e troque com <code>animate</code>. Pode chamá-lo a cada quadro: se a animação já é a atual, ela segue sem recomeçar. O sprite nasce tocando a primeira da lista.</p><p>Cada animação é uma lista de quadros (<code>"6-11"</code>, <code>[0, 1, 2, 1]</code>) ou um objeto com:</p><ul><li><code>frames</code>, os quadros, ou <code>row</code>, uma linha inteira da folha (a partir de 0; com os dois, os quadros são contados dentro da linha);</li><li><code>fps</code>, a velocidade, em quadros da animação por segundo (o padrão é o do sprite: 12);</li><li><code>loop: false</code>, para tocar uma vez só e parar no último quadro; <code>next</code>, a animação que vem depois;</li><li><code>source</code>, se ela está em outro arquivo ou sequência.</li></ul><p><code>onAnimationEnd(nome)</code> avisa quando uma animação sem repetição termina. <code>animationSpeed</code> multiplica a velocidade (negativo toca de trás para a frente). Para virar o personagem para o outro lado, use <code>scaleX = -1</code>.</p>',
+  codigo: `let mundo = newAstrObj();
+
+let chao = newAstrObj();
+chao.y = 70;
+chao.draw = function (ctx) { ctx.fillRect(-170, 0, 340, 8); };
+mundo.addChild(chao);
+
+let heroi = newAstrSprite("imagens/corredor.png", {
+  frameWidth: 24, frameHeight: 24, smooth: false,
+  animations: {
+    parado: { frames: [0, 1, 2, 1, 0, 3], fps: 5 },
+    corre:  { row: 1, fps: 14 },
+    pula:   { row: 2, frames: "0-1", loop: false, fps: 6 }
+  }
+});
+heroi.scale = 3;
+heroi.gravity = "bottom";
+heroi.gravityMode = "accelerate";
+heroi.gravityForce = 0.5;
+heroi.keyAction("a", null, "esquerda").keyAction("d", null, "direita");
+heroi.keyAction("w", function () {
+  if (this.touching.bottom) this.gravitySpeedY = -9;
+}, "pula");
+heroi.onEnterFrame = function () {
+  let vai = (this.keyMatrix.d ? 1 : 0) - (this.keyMatrix.a ? 1 : 0);
+  this.x = Math.max(-150, Math.min(150, this.x + vai * 3));
+  if (vai) this.scaleX = vai;                       // espelha
+  this.animate(!this.touching.bottom ? "pula" : vai ? "corre" : "parado");
+};
+mundo.addChild(heroi);
+
+createAstrStage(mundo, "center center");` },
+{ nome: 'gotoAndPlay(...), gotoAndStop(...), nextFrame(), prevFrame()', id: 'gotoAndStop', ficha: 'Funções. Devolvem o próprio sprite.',
+  texto: '<p>Como no Flash. Aceitam o número do quadro, o nome da animação ou os dois: <code>gotoAndStop(2)</code>, <code>gotoAndPlay("corre")</code>, <code>gotoAndStop("corre", 3)</code>. Ao contrário de <code>animate</code>, <code>gotoAndPlay</code> sempre recomeça.</p><p>Para consultar: <code>frame</code> (o quadro atual da animação, a partir de 0; pode ser alterado), <code>totalFrames</code>, <code>animation</code> (o nome) e <code>animating</code> (se está tocando). Não confunda com <a href="#currentFrame">currentFrame</a>, que conta os quadros do objeto. <code>pause()</code> para o objeto inteiro, com a animação.</p>',
+  codigo: `let heroi = newAstrSprite("imagens/corredor.png", {
+  frameWidth: 24, frameHeight: 24, smooth: false
+});
+heroi.scale = 5;
+heroi.gotoAndStop(6);
+heroi.cursor = "pointer";
+heroi.onClick = function () {          // clique para avançar um quadro
+  if (this.frame >= 11) this.gotoAndStop(6); else this.nextFrame();
+};
+heroi.draw = function (ctx) {          // desenha por cima da imagem
+  ctx.font = "4px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("quadro " + this.frame + " de " + this.totalFrames, 0, 19);
+};
+createAstrStage(heroi, "center center");` },
+{ nome: 'loadAstrImages(lista, pronto), loaded, onLoad', id: 'loadAstrImages', ficha: 'loadAstrImages é uma função global. Devolve também uma Promise.',
+  texto: '<p>Uma imagem leva um tempo para chegar. Um sprite pode ser criado e usado antes disso: ele aparece quando a imagem chega. Para que nada surja aos poucos, carregue tudo antes de começar com <code>loadAstrImages</code>. A função <code>pronto</code> recebe a lista das que falharam (vazia, se deu tudo certo). Cada arquivo é carregado uma vez só, mesmo que muitos sprites o usem.</p><p>Em cada sprite, <code>loaded</code> diz se as imagens dele chegaram, e <code>onLoad()</code> roda nesse momento. O tamanho de uma imagem só é conhecido depois que ela carrega; o de uma folha com <code>frameWidth</code> e <code>frameHeight</code> vale desde o início. Se um arquivo não for encontrado, aparece um retângulo vermelho no lugar e um aviso no console.</p>',
+  codigo: `let mundo = newAstrObj();
+createAstrStage(mundo, "center center");
+
+loadAstrImages(["imagens/corredor.png", "imagens/chama-{1-6}.png"], function (falhas) {
+  if (falhas.length) console.error("Faltou: " + falhas.join(", "));
+
+  for (let i = 0; i < 5; i++) {
+    let c = newAstrSprite("imagens/chama-{1-6}.png", { fps: 8 + i, smooth: false });
+    c.scale = 2 + i * 0.4;
+    c.x = i * 60 - 120;
+    mundo.addChild(c);
+  }
+});` }
+] },
+
+{ id: 'esqueleto', titulo: 'Esqueletos', texto: '<p>Para personagens feitos de partes: braços, pernas, caudas, garras. Tudo aqui vale para qualquer AstrObj, desenhado em código ou com imagens. Há três formas de animar, que podem ser combinadas: <strong>alcançar</strong> um ponto (<code>reach</code>), <strong>passar por poses</strong> (<code>addMotion</code>) e <strong>andar</strong> com pés que pisam no chão (<code>addLeg</code>).</p>', itens: [
+{ nome: 'boneLength, addBone(osso, layer)', id: 'addBone', ficha: 'boneLength: número, inicial 0. addBone devolve o osso acrescentado.',
+  texto: '<p>Um osso é um AstrObj comum, desenhado do (0, 0) dele para a direita. <code>boneLength</code> é o comprimento: diz onde fica a ponta. <code>addBone</code> funciona como <code>addChild</code>, mas prende o novo objeto nessa ponta. Como os filhos acompanham o pai, girar a coxa leva junto a canela e o pé.</p><p>As partes presas passam a ser <code>"gaseous"</code>, para não esbarrarem umas nas outras. O osso pode ter qualquer desenho, e pode ser um sprite: com <code>originX = 0</code>, a imagem começa na articulação.</p>',
+  codigo: `let pendulo = newAstrObj();
+pendulo.y = -90;
+
+function osso(comprimento, cor) {
+  let o = newAstrObj();
+  o.boneLength = comprimento;
+  o.draw = function (ctx) {
+    ctx.strokeStyle = cor; ctx.lineWidth = 12;
+    ctx.moveTo(0, 0); ctx.lineTo(comprimento, 0); ctx.stroke();
+  };
+  return o;
+}
+let a = osso(70, "#1f7ac8"), b = osso(55, "#e8a317"), c = osso(35, "#c8452f");
+pendulo.addChild(a);
+a.addBone(b);          // b na ponta de a
+b.addBone(c, -1);      // c na ponta de b, desenhado atrás dele
+
+pendulo.onEnterFrame = function () {
+  let t = this.currentFrame / 25;
+  a.rotate = 90 + Math.sin(t) * 40;
+  b.rotate = Math.sin(t - 0.8) * 45;
+  c.rotate = Math.sin(t - 1.6) * 50;
+};
+createAstrStage(pendulo, "center center");` },
+{ nome: 'reach(x, y), bend, minRotate, maxRotate, stretch', id: 'reach', ficha: 'reach devolve true se a ponta chega ao alvo.',
+  texto: '<p>Em vez de calcular ângulos, diga onde a ponta deve chegar: <code>reach</code> gira o osso e todos os que vêm depois dele. O ponto é contado como o <code>x</code> e o <code>y</code> do primeiro osso, a partir do pai dele. Também aceita outro AstrObj: <code>braco.reach(moeda)</code>. (É o que se chama de cinemática inversa.)</p><ul><li><code>bend</code>, no primeiro osso: 1 ou -1, o lado para o qual a articulação dobra.</li><li><code>minRotate</code> e <code>maxRotate</code>, em cada osso: limites para o giro, em graus. Com eles, a ponta pode não chegar ao alvo.</li><li><code>stretch</code>, no primeiro osso: <code>true</code> deixa os ossos esticarem até um alvo distante; um número limita o quanto (1.5 = uma vez e meia). O desenho deve usar <code>this.boneLength * this.boneStretch</code>.</li></ul>',
+  codigo: `let ombro = newAstrObj();
+ombro.x = -60;
+
+let ossos = [80, 60, 30].map(function (tamanho, i) {
+  let o = newAstrObj();
+  o.boneLength = tamanho;
+  o.draw = function (ctx) {
+    ctx.strokeStyle = "#1f7ac8"; ctx.lineWidth = 16 - i * 4;
+    ctx.moveTo(0, 0); ctx.lineTo(tamanho, 0); ctx.stroke();
+    ctx.beginPath(); ctx.fillStyle = "#e8a317"; ctx.arc(0, 0, 6, 0, 7); ctx.fill();
+  };
+  return o;
+});
+ombro.addChild(ossos[0]);
+ossos[0].addBone(ossos[1]);
+ossos[1].addBone(ossos[2]);
+
+ombro.onEnterFrame = function () {
+  if (this.stage.mouseInside) ossos[0].reach(this.mouseX, this.mouseY);
+  else ossos[0].reach(100 + Math.cos(this.currentFrame / 20) * 50, Math.sin(this.currentFrame / 20) * 70);
+};
+createAstrStage(ombro, "center center");` },
+{ nome: 'setPose(pose), getPose(), poseTo(pose, quadros, ritmo)', id: 'setPose', ficha: 'Funções. setPose e poseTo devolvem o objeto.',
+  texto: '<p>Uma pose guarda o ângulo de cada parte, pelo <code>name</code> dela: <code>{ coxa: 30, canela: 45 }</code>. Vale para tudo o que está dentro do objeto, em qualquer nível, seja osso ou não. <code>getPose()</code> lê a pose atual: ajuste a figura no olho, leia e copie os números.</p><p><code>poseTo</code> vai da posição atual até a pose em tantos quadros (o padrão é 10). O ritmo é <code>"ease"</code> (padrão, começa e termina devagar) ou <code>"linear"</code>. Os giros seguem pelo caminho mais curto. Além do ângulo, uma pose pode mudar outros números: <code>{ cabeca: { rotate: 10, y: -40, scale: 1.2 } }</code>. Ao terminar, roda <code>onMotionEnd("(pose)")</code>.</p>',
+  codigo: `let robo = newAstrObj();
+robo.y = 20;
+robo.draw = function (ctx) { ctx.fillStyle = "#33415c"; ctx.fillRect(-25, -30, 50, 60); };
+
+function braco(nome, x) {
+  let o = newAstrObj();
+  o.name = nome; o.x = x; o.y = -20; o.materialState = "gaseous";
+  o.draw = function (ctx) {
+    ctx.strokeStyle = "#e8a317"; ctx.lineWidth = 12;
+    ctx.moveTo(0, 0); ctx.lineTo(50, 0); ctx.stroke();
+  };
+  robo.addChild(o, -1);
+}
+braco("esquerdo", -22);
+braco("direito", 22);
+
+let poses = [
+  { esquerdo: 110, direito: 70 },
+  { esquerdo: 180, direito: 0 },
+  { esquerdo: 235, direito: -55 },
+  { esquerdo: 110, direito: -90 }
+];
+robo.setPose(poses[0]);
+robo.onEnterFrame = function () {
+  if (this.currentFrame % 50 === 0) this.poseTo(poses[(this.currentFrame / 50) % 4], 15);
+};
+createAstrStage(robo, "center center");` },
+{ nome: 'addMotion(nome, poses, opções), playMotion(nome, mistura), stopMotion()', id: 'addMotion', ficha: 'Movimentos feitos de poses. motion diz o nome do que está tocando, ou null.',
+  texto: '<p>Um movimento é uma lista de poses. O engine faz a passagem entre elas. O terceiro parâmetro é o número de quadros entre uma pose e a seguinte (o padrão é 10) ou um objeto com <code>frames</code>, <code>loop</code> (<code>false</code> para tocar uma vez), <code>next</code> (o movimento seguinte) e <code>ease</code>: <code>"smooth"</code> (padrão, uma curva contínua), <code>"ease"</code>, <code>"linear"</code> ou <code>"none"</code> (sem passagem).</p><p><code>playMotion</code> pode ser chamado a cada quadro, como <code>animate</code>. Ao trocar de movimento, a figura passa de um ao outro em 6 quadros; o segundo parâmetro muda esse número. <code>onMotionEnd(nome)</code> avisa quando um movimento sem repetição termina. Uma parte que não aparece em nenhuma pose fica livre para o seu código: as pernas correm enquanto o braço mira.</p>',
+  codigo: `let boneco = newAstrObj();
+boneco.y = -10;
+boneco.draw = function (ctx) {
+  ctx.strokeStyle = "#33415c"; ctx.lineWidth = 14;
+  ctx.moveTo(0, 0); ctx.lineTo(4, -45); ctx.stroke();
+  ctx.beginPath(); ctx.fillStyle = "#e8a317"; ctx.arc(8, -70, 15, 0, 7); ctx.fill();
+};
+function membro(nome, y, camada, cor) {          // duas partes: "coxaA" e "canelaA"
+  let partes = nome.map(function (n) {
+    let o = newAstrObj();
+    o.name = n; o.boneLength = 36;
+    o.draw = function (ctx) {
+      ctx.strokeStyle = cor; ctx.lineWidth = 9;
+      ctx.moveTo(0, 0); ctx.lineTo(36, 0); ctx.stroke();
+    };
+    return o;
+  });
+  partes[0].y = y; partes[0].materialState = "gaseous";
+  partes[0].addBone(partes[1]);
+  boneco.addChild(partes[0], camada);
+}
+membro(["coxaA", "canelaA"], 0, 1, "#1f7ac8");
+membro(["coxaB", "canelaB"], 0, -1, "#175a94");
+membro(["bracoA", "maoA"], -42, 2, "#1f7ac8");
+membro(["bracoB", "maoB"], -42, -1, "#175a94");
+
+boneco.addMotion("corre", [
+  { coxaA: 40,  canelaA: 15, coxaB: 125, canelaB: 40, bracoA: 135, maoA: -70, bracoB: 40,  maoB: -80 },
+  { coxaA: 85,  canelaA: 15, coxaB: 80,  canelaB: 95, bracoA: 95,  maoA: -80, bracoB: 95,  maoB: -75 },
+  { coxaA: 125, canelaA: 40, coxaB: 40,  canelaB: 15, bracoA: 40,  maoA: -80, bracoB: 135, maoB: -70 },
+  { coxaA: 80,  canelaA: 95, coxaB: 85,  canelaB: 15, bracoA: 95,  maoA: -75, bracoB: 95,  maoB: -80 }
+], 7);
+boneco.playMotion("corre");
+
+createAstrStage(boneco, "center center");` },
+{ nome: 'addLeg(osso, x, y, grupo)', id: 'addLeg', ficha: 'Devolve a perna: { x, y, lifted, group, restX, restY }.',
+  texto: '<p>Para bichos e máquinas que andam. Cada pé fica plantado no chão enquanto o corpo se move; quando fica para trás, a perna dá um passo. Você só move e gira o corpo: as pernas se resolvem sozinhas, para qualquer lado.</p><p><code>osso</code> é o primeiro da perna, preso ao corpo. <code>x, y</code> é onde o pé descansa, a partir do (0, 0) do corpo. As pernas do mesmo <code>grupo</code> (um número) dão o passo juntas, um grupo por vez; sem ele, alternam-se entre 0 e 1. No corpo, ajuste:</p><ul><li><code>stepDistance</code> (14): o quanto um pé pode se afastar do lugar de descanso. Maior, passos mais largos.</li><li><code>stepTime</code> (10): quadros por passo.</li><li><code>stepLift</code> (0): o quanto o pé sobe durante o passo, em jogos vistos de lado.</li><li><code>stepGround(x, y)</code>: uma função que devolve a altura do chão naquele ponto, para terrenos irregulares.</li><li><code>onStep(perna)</code>: roda quando um pé pousa. Bom para sons e poeira.</li></ul><p>Os pés e o chão são contados nas coordenadas do pai do corpo. No catálogo, a <a href="#exemplo-aranha">Aranha</a> usa oito dessas pernas.</p>',
+  codigo: `let mundo = newAstrObj();
+let altura = function (x) { return 70 + Math.sin(x / 38) * 16; };     // o terreno
+mundo.draw = function (ctx) {
+  for (let x = -260; x <= 260; x += 5) ctx.lineTo(x, altura(x));
+  ctx.stroke();
+};
+
+let bicho = newAstrObj();
+bicho.y = 5;
+bicho.draw = function (ctx) { ctx.fillStyle = "#1f7ac8"; ctx.ellipse(0, 0, 44, 16, 0, 0, 7); ctx.fill(); };
+bicho.stepDistance = 26;
+bicho.stepTime = 9;
+bicho.stepLift = 16;
+bicho.stepGround = function (x) { return altura(x); };
+
+[-30, -10, 10, 30].forEach(function (x, i) {
+  let coxa = newAstrObj(), canela = newAstrObj();
+  [coxa, canela].forEach(function (o) {
+    o.boneLength = 45;
+    o.draw = function (ctx) { ctx.lineWidth = 6; ctx.moveTo(0, 0); ctx.lineTo(45, 0); ctx.stroke(); };
+  });
+  coxa.x = x;
+  coxa.bend = -1;
+  coxa.addBone(canela);
+  bicho.addChild(coxa, -1);
+  bicho.addLeg(coxa, x * 1.3, 65, i % 2);
+});
+
+bicho.onEnterFrame = function () {
+  this.x = Math.sin(this.currentFrame / 110) * 130;
+  this.y = altura(this.x) - 66;
+};
+mundo.addChild(bicho);
+createAstrStage(mundo, "center center");` }
 ] },
 
 { id: 'teclado', titulo: 'AstrObj: teclado', texto: '<p>Há dois jeitos de usar uma tecla. Para <strong>enquanto estiver apertada</strong> (andar, acelerar), consulte <code>keyMatrix</code>. Para <strong>uma vez a cada aperto</strong> (pular, atirar), use <code>keyAction</code>.</p><p>Os nomes são em minúsculas: letras e números como estão no teclado, mais <code>space</code>, <code>up</code>, <code>down</code>, <code>left</code>, <code>right</code>, <code>enter</code>, <code>escape</code> e <code>shift</code>.</p>', itens: [

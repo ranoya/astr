@@ -107,7 +107,7 @@ td,th{text-align:start;vertical-align:top;padding:8px 12px 8px 0;border-top:1px 
 <li><strong>Gravidade</strong>Move o objeto, se ele tiver <code>gravity</code>.</li>
 <li><strong>Contato</strong>Barra o movimento em objetos sólidos.</li>
 <li class="a"><strong>onEnterFrame</strong>O seu código roda aqui.</li>
-<li><strong>Contato</strong>Confere o que o seu código moveu.</li>
+<li><strong>Contato</strong>Confere o que o seu código moveu. Depois, avançam a animação da imagem, as poses e as pernas.</li>
 <li><strong>Filhos</strong>Cada um passa pelas mesmas etapas.</li>
 <li><strong>Desenho</strong>O <code>draw</code> de cada objeto, do pai para os filhos.</li>
 </ol>
@@ -116,7 +116,7 @@ td,th{text-align:start;vertical-align:top;padding:8px 12px 8px 0;border-top:1px 
 <ul>
 <li><strong>Coordenadas:</strong> <code>x</code> cresce para a direita e <code>y</code> cresce para baixo. A posição de um objeto é sempre contada a partir do pai; a da raiz, a partir do (0, 0) do Stage.</li>
 <li><strong>Tempo:</strong> cada objeto conta os próprios quadros. A velocidade não depende do monitor: 60 quadros por segundo são 60 em qualquer tela.</li>
-<li><strong>Ordem de desenho:</strong> quem entrou depois aparece por cima. Os filhos aparecem por cima do pai.</li>
+<li><strong>Ordem de desenho:</strong> quem entrou depois aparece por cima, e os filhos aparecem por cima do pai. Para mudar isso, use <a href="#layer">layer</a>.</li>
 <li><strong>Erros:</strong> se o <code>onEnterFrame</code> ou o <code>draw</code> de um objeto falhar, o erro vai para o console e só aquele objeto para.</li>
 </ul></div>
 </section>
@@ -169,12 +169,15 @@ comEngine(function () {
 <div id="catalogo"></div>
 </section>
 
-<section id="limites"><h2>Limites da versão 0.1</h2>
+<section id="limites"><h2>Limites da versão 0.2</h2>
 <div class="txt"><ul>
 <li>O contato entre sólidos e o <code>hitTest</code> usam o box do objeto, não o contorno do desenho.</li>
 <li>Uma plataforma sólida em movimento para ao encostar no herói; ela não o carrega.</li>
 <li>O mouse sente o box do objeto, a não ser que você defina <code>hitArea</code>.</li>
 <li>No fundo do Canvas Infinito, só o botão esquerdo gera eventos: os outros movem o canvas.</li>
+<li>As camadas ordenam os filhos de um mesmo pai: um objeto não passa na frente do que está dentro de outro.</li>
+<li>O contato de um sprite também usa o retângulo da imagem, com as partes transparentes.</li>
+<li>As partes de um esqueleto não colidem com nada; quem colide é o corpo.</li>
 <li>Desenhos feitos com <code>Path2D</code> aparecem, mas não são medidos.</li>
 </ul></div>
 </section>

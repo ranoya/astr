@@ -2,6 +2,16 @@
 // Para incluir um exemplo: ponha o arquivo .js nesta pasta e acrescente um item aqui. A página faz o resto.
 window.ASTR_EXEMPLOS = [
   {
+    id: 'robo', titulo: 'Robô articulado', arquivo: 'robo-exemplo.js',
+    texto: 'Um robô de quatro pernas anda, dá ré e atravessa ladeiras. São duas peças com duas pernas cada, uma à frente e outra ao fundo, e uma terceira, no meio, que se move como se estivesse numa mola para compensar as outras. Não há animação gravada: o código move o corpo, as pernas procuram o chão e cada peça sobe, desce e se inclina conforme o alcance delas. Nas opções, sete visuais: aço, argila e madeira, com volume e luz própria; papel recortado, chapado e nanquim; e o wireframe, que mostra os pivôs e as direções das peças e também pode aparecer por cima dos outros. O esqueleto é a primeira parte do código; os materiais vêm depois.',
+    usa: ['addBone', 'addLeg', 'layer', 'follow', 'keyMatrix', 'localToStage']
+  },
+  {
+    id: 'aranha', titulo: 'Aranha', arquivo: 'aranha-exemplo.js',
+    texto: 'Uma aranha de oito pernas segue o mouse e apaga chamas. Cada pé fica plantado até a perna precisar dar um passo, e o código só move o corpo. Mostra ossos e pernas, imagens em sequência e camadas: as pernas atrás do corpo, o placar sempre na frente.',
+    usa: ['addLeg', 'addBone', 'newAstrSprite', 'layer', 'mouseAngle', 'angleTo']
+  },
+  {
     id: 'asteroids', titulo: 'Asteroids', arquivo: 'jogo-exemplo.js',
     texto: 'Uma nave com inércia entre rochas que se partem ao meio. Mostra teclas independentes e conjuntas (acelerando, o tiro sai triplo), um objeto dentro de outro com framerate próprio (a lua), clones e o tamanho automático usado para dar a volta na tela.',
     usa: ['keyAction', 'keyMatrix', 'cloneAstrObj', 'framerate', 'width', 'hitTest', 'playSound']
