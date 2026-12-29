@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Estilos de jogos</title>
+<meta name="claude:search" content="Catálogo de estilos visuais para jogos: LCD de segmentos, LCD fluido e Pixel Art 8 bits. Cada estilo aparece numa cena animada, com paleta, princípios e a frase para pedi-lo. Mostra também os movimentos da cabra engenheira em câmera lenta e os sons.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta property="og:title" content="Estilos de jogos">
+<meta property="og:image" content="https://astr2dengine.vercel.app/estilos/referencias/lcd-fluido.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@600;700&family=Archivo:wght@400;600&display=swap">
+<style>
+:root{--papel:#dce0d3;--tinta:#0b0d0c;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--papel);color:var(--tinta);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Archivo Narrow","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(30px,4vw,40px)}h3{font-size:19px}
+p{margin:0;max-width:66ch}
+.dentro{max-width:1240px;margin:auto;padding:36px 20px}
+button,.botao{font:600 15px Archivo,system-ui,sans-serif;min-height:44px;padding:0 16px;border:2px solid currentColor;background:none;color:inherit;cursor:pointer;border-radius:4px;text-decoration:none;display:inline-flex;align-items:center}
+button:hover,.botao:hover,.cheio,button[aria-pressed=true]{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}
+button:focus-visible,.botao:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+canvas{display:block;width:100%;height:auto}
+.barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+</style>
+</head>
+<body>
+<style>header .dentro{display:grid;gap:14px;padding-block:32px}</style>
+<header><div class="dentro">
+<h1>Estilos de jogos</h1>
+<p>Escolha pelo olho. Cada cena roda com o mesmo código que vai para os jogos. Para usar um estilo, copie a frase dele e cole no pedido.</p>
+<div class="barra"><a class="botao" href="#skill">Baixar a skill</a><button id="pausa" aria-pressed="false">Pausar tudo</button></div>
+</div></header>
+
+<style>
+.estilo{background:var(--fundo);color:var(--letra)}
+.estilo .dentro{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:32px;align-items:center}
+.estilo .texto{display:grid;gap:16px}
+.estilo canvas{outline:6px solid var(--letra)}
+.cores{display:flex;flex-wrap:wrap;gap:12px;list-style:none;margin:0;padding:0;font-size:13px}
+.cores i{display:block;width:60px;height:34px;border:1px solid var(--letra);margin-bottom:3px}
+.estilo ul.regras{margin:0;padding-left:20px}
+.escuro button:hover{background:#fff;color:#000;border-color:#fff}
+@media(max-width:860px){.estilo .dentro{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main id="estilos"></main>
+
+<style>
+#mov{background:#d3a0ae}#mov .dentro{display:grid;gap:22px}
+.gestos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.gestos figure{margin:0;display:grid;gap:8px;align-content:start}.gestos canvas{outline:4px solid var(--tinta)}
+.gestos figcaption{font-size:15px;line-height:1.4}
+@media(max-width:860px){.gestos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section id="mov"><div class="dentro">
+<h2>Movimento</h2>
+<p>Serve a qualquer estilo. Mãos e pés se apoiam de verdade, e nenhuma pose troca de repente.</p>
+<div class="barra"><button id="lenta" aria-pressed="true">Câmera lenta</button><button id="troca" aria-pressed="false">Ver em pixel art</button></div>
+<div class="gestos" id="gestos"></div>
+</div></section>
+
+<style>#sons .dentro{display:grid;gap:18px}</style>
+<section id="sons"><div class="dentro">
+<h2>Sons</h2>
+<p>Ondas simples e ruído, curtos e bem audíveis. A batida do tambor muda com a força da queda.</p>
+<div class="barra" id="lista-sons"></div>
+</div></section>
+
+<style>
+#skill{background:var(--tinta);color:var(--papel)}#skill .dentro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+#skill .texto{display:grid;gap:16px;justify-items:start}#skill .botao{background:var(--papel);color:var(--tinta);border-color:var(--papel);font-size:17px;min-height:52px;padding:0 22px}
+#skill .botao:hover{background:#dcb68c;border-color:#dcb68c}#skill ol,#skill ul{margin:0;padding-left:20px}#skill h3{margin-bottom:8px}#aviso-baixar:empty{display:none}
+@media(max-width:860px){#skill .dentro{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="skill"><div class="dentro">
+<div class="texto"><h2>Leve os estilos com você</h2>
+<p>A skill reúne tudo o que uma IA precisa para fazer jogos nestes estilos: as fichas, o código, as imagens de referência e três jogos completos.</p>
+<a class="botao" id="baixar" href="https://astr2dengine.vercel.app/estilos/estilos-de-jogos-skill.zip" download>Baixar a skill (1,1 MB)</a>
+<p id="aviso-baixar" role="status"></p>
+<p>Versão 1.1 (29/12/2026). Funciona junto com a skill do <a href="https://astr2dengine.vercel.app/" style="color:inherit">Asteroids Engine</a>, que cuida do motor e dos testes.</p></div>
+<div class="texto"><div><h3>Para usar no Claude</h3><ol><li>Baixe o arquivo .zip. Não precisa abri-lo.</li><li>Adicione-o onde você gerencia as suas skills.</li><li>Peça um jogo e diga o estilo, com uma das frases acima.</li></ol></div>
+<div><h3>Em outra IA, ou sem ela</h3><p>Abra o .zip, anexe a ficha e os módulos do estilo ao pedido, ou copie as funções para o seu código. São arquivos JavaScript soltos, sem dependências.</p></div></div>
+</div></section>
+
+<!-- os módulos da skill, sem mudança: são os mesmos arquivos que vão para os jogos -->
+<script src="https://astr2dengine.vercel.app/estilos/codigo/base.js"></script>
+<script src="https://astr2dengine.vercel.app/estilos/codigo/lcd.js"></script>
+<script src="https://astr2dengine.vercel.app/estilos/codigo/pixel.js"></script>
+<script src="https://astr2dengine.vercel.app/estilos/codigo/movimento.js"></script>
+<script src="https://astr2dengine.vercel.app/estilos/codigo/plataforma.js"></script>
+<script src="https://astr2dengine.vercel.app/estilos/codigo/cabra.js"></script>
+<script src="https://astr2dengine.vercel.app/estilos/codigo/cenario-obra.js"></script>
+<script src="https://astr2dengine.vercel.app/estilos/codigo/sons.js"></script>
+<script src="https://astr2dengine.vercel.app/estilos/codigo/figuras-segmentos.js"></script>
+<script>
+// ======== os estilos do catálogo ========
+const ESTILOS = [
+  { id: "segmentos", nome: "LCD de segmentos", fundo: "#93b7c2", letra: "#0b0d0c", jogos: "Zepelim e Guaiamum", pedido: "Faça no estilo LCD de segmentos.",
+    texto: "Tudo salta entre posições já gravadas no vidro, na batida do jogo. As posições apagadas ainda se adivinham, bem fracas.",
+    cores: [["Papel", "#dce0d3"], ["Tinta", "#0b0d0c"], ["Azul", "#93b7c2"], ["Laranja", "#dcb68c"], ["Rosa", "#d3a0ae"]],
+    regras: ["Bom para jogos de ritmo, espera e decisão rápida.", "Uma cor de película por jogo, só no cenário.", "Nada desliza, gira aos poucos ou desbota."] },
+  { id: "fluido", nome: "LCD fluido", fundo: "#dcb68c", letra: "#0b0d0c", jogos: "Goat Engineer", pedido: "Faça no estilo LCD fluido.",
+    texto: "A mesma tinta sobre o mesmo papel, com movimento contínuo. A silhueta conta a pose, e os detalhes são recortes.",
+    cores: [["Papel", "#dce0d3"], ["Tinta", "#0b0d0c"], ["Sombra", "#bcc0b4"], ["Película", "#dcb68c"]],
+    regras: ["Bom para plataforma, ação e personagens expressivos.", "Tudo o que se mexe tem sombra e tinta.", "Sem versão invertida, de tinta clara no escuro."] },
+  { id: "pixel", nome: "Pixel Art 8 bits", fundo: "#000000", letra: "#ffffff", escuro: true, jogos: "Goat Engineer", pedido: "Faça no estilo Pixel Art 8 bits.",
+    texto: "Fundo preto e poucas cores chapadas, cada uma com um papel. O mesmo esqueleto do LCD, riscado numa grade grossa.",
+    cores: [["Tábua", "#e0702c"], ["Laje", "#7a6fb0"], ["Escada", "#f0d878"], ["Sobe", "#58d878"], ["Desce", "#f878b0"], ["Elevador", "#58c8f0"], ["Destaque", "#f8d030"], ["Perigo", "#e04048"]],
+    regras: ["Bom para clássicos dos micros dos anos 1980.", "Traços grossos, sem sombra nem degradê.", "O que está atrás leva um tom mais escuro."] }
+];
+document.getElementById("estilos").innerHTML = ESTILOS.map(function (e) {
+  return '<section class="estilo' + (e.escuro ? " escuro" : "") + '" id="' + e.id + '" style="--fundo:' + e.fundo + ";--letra:" + e.letra + '"><div class="dentro"><canvas id="tela-' + e.id + '" width="800" height="460" role="img" aria-label="Cena animada no estilo ' + e.nome + '"></canvas><div class="texto"><h2>' + e.nome + "</h2><p>" + e.texto + '</p><ul class="cores">' + e.cores.map(function (c) { return '<li><i style="background:' + c[1] + '"></i>' + c[0] + "</li>"; }).join("") + '</ul><ul class="regras">' + e.regras.map(function (r) { return "<li>" + r + "</li>"; }).join("") + "</ul><p>Usado em " + e.jogos + '.</p><div class="barra"><button data-copia="' + e.pedido + '">Copiar: “' + e.pedido + "”</button></div></div></div></section>";
+}).join("");
+
+// ---- telas: medem-se pelo tamanho em que aparecem ----
+function tela(id, w, h) { let el = document.getElementById(id); return { el: el, w: w, h: h, abre: function () { let k = Math.min(3, Math.max(1, el.clientWidth / w * (window.devicePixelRatio || 1))), a = Math.round(w * k), b = Math.round(h * k); if (el.width !== a || el.height !== b) { el.width = a; el.height = b; } let c = el.getContext("2d"); c.setTransform(a / w, 0, 0, b / h, 0, 0); return { c: c, k: a / w }; } }; }
+
+// ---- cena 1: as encomendas sobem de esteira em esteira, em tiques ----
+function cenaSegmentos() {
+  let T = tela("tela-segmentos", 400, 230), t = 0, tique = 0, pacotes = [{ b: 0, i: 2 }, { b: 1, i: 1 }, { b: 2, i: 3 }], entregues = 27, dir = { b: 0, pose: 0 }, esq = 0;
+  let X = function (b, i) { return b % 2 ? 292 - i * 46 : 108 + i * 46; }, Y = function (b) { return 192 - b * 56; };
+  let gente = function (c, b, pose) { em(c, 352, Y(b) + 19, true, function () { tamandua(c, pose); }); ret(c, 326, Y(b) + 19, 52, 4); };
+  let outra = function (c, pose) { em(c, 48, Y(1) + 19, false, function () { capivara(c, pose); }); ret(c, 22, Y(1) + 19, 52, 4); };
+  let visor = visorSegmentos({ w: 400, h: 230, tema: TEMAS_LCD.azul,
+    fantasma: function (c) { for (let b = 0; b < 3; b++) for (let i = 0; i < 5; i++) ret(c, X(b, i) - 13, Y(b) - 19, 26, 18); [0, 1].forEach(function (p) { gente(c, 0, p); gente(c, 2, p); outra(c, p); }); [0, 1, 2].forEach(function (n) { digito(c, 312 + n * 25, 8, "abcdefg"); }); },
+    pelicula: function (c) { oval(c, 70, 46, 24, 24); furo(c, function () { oval(c, 80, 39, 20, 20); }); forma(c, [[0, 230], [0, 196], [50, 170], [110, 204], [180, 176], [250, 206], [330, 168], [400, 200], [400, 230]]); [120, 280].forEach(function (x) { ret(c, x - 3, 84, 6, 140); for (let y = 90; y < 210; y += 24) traco(c, 2.5, [[x - 14, y], [x + 14, y + 22]]); }); } });
+  return function () {
+    t++;
+    if (t % 24 === 0) {
+      tique++; dir.pose = esq = 0; let vez = tique % 2;
+      pacotes = pacotes.filter(function (p) { if (p.b % 2 !== vez) return true; p.i++; if (p.i < 5) return true; if (p.b === 1) esq = 1; else { dir.pose = 1; dir.b = p.b; } p.b++; p.i = 0; if (p.b > 2) entregues++; return p.b < 3; });
+      let perto = pacotes.filter(function (p) { return p.b !== 1; }).sort(function (a, b) { return b.i - a.i; })[0]; if (!dir.pose && perto && perto.i > 2) dir.b = perto.b;
+      if (!vez && tique % 14 === 0) pacotes.push({ b: 0, i: 0 });
+    }
+    let o = T.abre(); visor.mostrar(o.c, o.k, tique + "|" + o.k, function (c) {
+      for (let b = 0; b < 3; b++) { bloco(c, 90, Y(b), 220, 8, 4); furo(c, function () { for (let x = 100; x < 306; x += 20) oval(c, x, Y(b) + 4, 1.8, 1.8); }); }
+      ret(c, 0, 222, 400, 3); pacotes.forEach(function (p) { encomenda(c, X(p.b, p.i), Y(p.b), p.b * 2, p.i === 4 ? (p.b % 2 ? -0.16 : 0.16) : 0); }); gente(c, dir.b, dir.pose); outra(c, esq); numeroLCD(c, entregues, 312, 8, 3);
+    });
+  };
+}
+
+// ---- cenas 2 e 3: a cabra passeia sozinha, com a física do jogo ----
+const OBRA = { feito: false, tabuas: [{ x0: -12, x1: 412, y0: 214, y1: 214, laje: true }, { x0: 24, x1: 170, y0: 160, y1: 160 }, { x0: 240, x1: 380, y0: 120, y1: 120 }, { x0: 24, x1: 130, y0: 84, y1: 84 }], escadas: [{ x: 340, y0: 120, y1: 214 }], cordas: [{ x: 60, y0: 84, y1: 160, dir: -1 }], elevadores: [], moveis: [] };
+const chegou = function (y) { return function (h) { return h.modo === "chao" && Math.abs(h.y - y) < 1; }; };
+const PASSEIO = [      // [teclas, até quando]
+  [{ x: 1, y: 0 }, function (h) { return h.x > 335; }], [{ x: 0, y: -1 }, chegou(120)], [{ x: -1, y: 0 }, function (h) { return h.x < 250; }], [{ x: -1, y: 0, pula: true }, chegou(160)], [{ x: -1, y: 0 }, function (h) { return h.x < 66; }], [{ x: 0, y: -1 }, chegou(84)],
+  [{ x: 1, y: 0 }, chegou(160)], [{ x: 1, y: 0 }, chegou(214)], [{ x: 1, y: 0 }, function (h) { return h.x > 245; }], [{ x: -1, y: 0 }, function (h) { return h.x < 112; }], [{ x: 0, y: 0 }, function (h) { return !h.v; }], [{ x: 0, y: 0, pula: true }, chegou(160)], [{ x: 1, y: 0 }, chegou(214)]
+];
+function ator(andar, roteiro, x, y) {     // segue um roteiro de teclas, em volta contínua
+  let h = nascer(x, y), n = 0, q = 0; animar(h);
+  return { h: h, anda: function (t) { let r = roteiro[n]; h.relogio = t; let k = { x: r[0].x, y: r[0].y, pula: !!r[0].pula && q === 0 }; if (passo(h, k, t, [andar]) === "pousou") h.pouso = 11; animar(h); q++; if (q > 1 && r[1](h, q)) { n = (n + 1) % roteiro.length; q = 0; } if (q > 700) { n = 0; q = 0; Object.assign(h, nascer(x, y)); } } };
+}
+function cenaObra(id, pixel) {
+  let T = tela(id, 400, 230), t = 0, a = ator(OBRA, PASSEIO, 150, 214), tema = TEMAS_LCD.laranja, fundo = null, medida = 0, itens = [[205, 200, "porca"], [96, 70, "chave"], [290, 106, "tijolo"], [205, 118, "porca"]];
+  let filme = function (c) { [14, 200, 386].forEach(function (x) { ret(c, x - 2.5, 0, 5, 214); [40, 130].forEach(function (y) { ret(c, x - 5, y, 10, 7); }); }); [46, 140].forEach(function (y) { ret(c, 14, y, 372, 3); }); traco(c, 3, [[14, 48], [200, 140]]); traco(c, 3, [[200, 140], [386, 48]]); ret(c, 226, 200, 62, 14); ret(c, 234, 187, 44, 12); ret(c, 284, 0, 2, 26); forma(c, [[272, 38], [280, 26], [290, 26], [298, 38]]); };
+  let porca = function (c, x, y) { forma(c, [0, 1, 2, 3, 4, 5].map(function (i) { return [x + Math.cos(i * 1.0472) * 9, y + Math.sin(i * 1.0472) * 9]; })); vaza(c, function () { oval(c, x, y, 3.8, 3.8); }); };
+  return function () {
+    t++; a.anda(t); let o = T.abre(), c = o.c;
+    if (pixel) {
+      c.fillStyle = "#000000"; c.fillRect(0, 0, 400, 230); px(c, 0, 214, 400, 16, CORES.laje); escadaPixel(c, 340, 120, 214); OBRA.tabuas.slice(1).forEach(function (p) { tabuaPixel(c, p); }); cordaPixel(c, OBRA.cordas[0], t);
+      itens.forEach(function (i) { carimbo(c, figura(i[2]), i[0], i[1] + 8 + Math.round(Math.sin(t * 0.07 + i[0])) * 2); }); cabraPixel(c, a.h); c.fillStyle = "#ffffff"; textoPixel(c, "PIXEL ART 8 BITS", 200, 226, 11); return;
+    }
+    if (medida !== o.k) { medida = o.k; fundo = placa(400, 230, o.k, tema, filme, function (g) { escadaLCD(g, 340, 120, 214); OBRA.tabuas.slice(1).forEach(function (p) { tabuaLCD(g, p); }); ret(g, 0, 214, 400, 16); }); }
+    c.fillStyle = tema.papel; c.fillRect(0, 0, 400, 230); c.drawImage(fundo, 0, 0, 400, 230);
+    vivo(c, tema, function (g) { cordaLCD(g, OBRA.cordas[0], t); itens.forEach(function (i) { porca(g, i[0], i[1] + Math.sin(t * 0.07 + i[0]) * 1.5); }); }); vivo(c, tema, function (g) { cabra(g, a.h); }); c.fillStyle = tema.papel; textoLCD(c, "LCD FLUIDO", 200, 226, 11);
+  };
+}
+
+// ---- os gestos, um por quadro ----
+const laje = { x0: -200, x1: 400, y0: 96, y1: 96, laje: true }, vazio = { feito: false, escadas: [], cordas: [], elevadores: [], moveis: [] };
+const GESTOS = [
+  { nome: "Virar", texto: "Freia com o pé da frente, passa o rosto de frente e empurra com o mesmo pé.", andar: Object.assign({}, vazio, { tabuas: [laje] }), roteiro: [[{ x: 1, y: 0 }, function (h) { return h.x > 92; }], [{ x: -1, y: 0 }, function (h) { return h.x < 48; }]], x: 60, y: 96 },
+  { nome: "Agarrar e subir", texto: "Pende pelas mãos, puxa o corpo, apoia o joelho e levanta.", andar: Object.assign({}, vazio, { tabuas: [laje, { x0: 62, x1: 160, y0: 46, y1: 46 }] }), roteiro: [[{ x: 0, y: 0, pula: true }, function (h) { return h.modo === "chao" && h.y < 60; }], [{ x: 0, y: 0 }, function (h, q) { return q > 34; }], [{ x: -1, y: 0 }, chegou(96)], [{ x: 1, y: 0 }, function (h) { return h.x > 80; }], [{ x: 0, y: 0 }, function (h) { return !h.v; }]], x: 86, y: 96 },
+  { nome: "Subir a escada", texto: "Mãos e pés alternados. Cada um espera no degrau enquanto o corpo passa.", segue: true, andar: Object.assign({}, vazio, { tabuas: [], escadas: [{ x: 70, y0: -400, y1: 400 }] }), roteiro: [[{ x: 0, y: -1 }, function (h) { return h.y < -300; }], [{ x: 0, y: 1 }, function (h) { return h.y > 300; }]], x: 70, y: 200, em: "escada" },
+  { nome: "Subir a corda", texto: "Braços cruzados no meio e pernas enroscadas, que apertam e soltam.", segue: true, andar: Object.assign({}, vazio, { tabuas: [], cordas: [{ x: 70, y0: -4000, y1: 4000, dir: -1 }] }), roteiro: [[{ x: 0, y: 0 }, function () { return false; }]], x: 70, y: 3900, em: "corda" }
+];
+let emPixel = false;
+document.getElementById("gestos").innerHTML = GESTOS.map(function (g, i) { return '<figure><canvas id="gesto-' + i + '" width="280" height="224" role="img" aria-label="' + g.nome + '"></canvas><h3>' + g.nome + "</h3><figcaption>" + g.texto + "</figcaption></figure>"; }).join("");
+function cenaGesto(g, i) {
+  let T = tela("gesto-" + i, 140, 112), t = 0, a = ator(g.andar, g.roteiro, g.x, g.y); if (g.em) { a.h.modo = g.em; a.h.em = g.em === "corda" ? g.andar.cordas[0] : g.andar.escadas[0]; }
+  return function (anda) {
+    if (anda) { t++; a.anda(t); if (g.em === "corda" && a.h.y < -3800) a.h.y = 3900; } let o = T.abre(), c = o.c, h = a.h, tema = TEMAS_LCD.rosa, dy = g.segue ? 82 - Math.round(h.y) : 0;
+    let cena = function (d, P) { g.andar.tabuas.forEach(function (p) { if (p.laje) { if (P) px(d, 0, 96, 140, 16, CORES.laje); else ret(d, 0, 96, 140, 16); } else (P ? tabuaPixel : tabuaLCD)(d, p); }); g.andar.escadas.forEach(function (e) { let y = e.y0 + Math.floor((h.y - 110 - e.y0) / 9.5) * 9.5; (P ? escadaPixel : escadaLCD)(d, e.x, y, y + 170); }); g.andar.cordas.forEach(function (k) { let y = k.y0 + Math.floor((h.y - 120 - k.y0) / 20) * 20; (P ? cordaPixel : cordaLCD)(d, { x: k.x, y0: y, y1: y + 190, dir: k.dir }, t); }); };
+    c.fillStyle = emPixel ? "#000000" : tema.papel; c.fillRect(0, 0, 140, 112); c.save(); c.beginPath(); c.rect(0, 0, 140, 112); c.clip(); c.translate(0, dy);
+    if (emPixel) { cena(c, true); cabraPixel(c, h); } else { vivo(c, tema, function (d) { cena(d, false); }); vivo(c, tema, function (d) { cabra(d, h); }); } c.restore();
+  };
+}
+
+// ---- sons ----
+let AC = null;
+function tocarSom(s) {
+  AC = AC || new (window.AudioContext || window.webkitAudioContext)(); let t = AC.currentTime, d = Math.max(0.02, s.time), g = AC.createGain(), f; g.gain.setValueAtTime(Math.max(0.001, s.volume), t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+  if (s.wave === "noise") { let b = AC.createBuffer(1, Math.ceil(AC.sampleRate * d), AC.sampleRate), x = b.getChannelData(0), q = AC.createBiquadFilter(); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; f = AC.createBufferSource(); f.buffer = b; q.type = "lowpass"; q.frequency.setValueAtTime(s.from, t); q.frequency.exponentialRampToValueAtTime(Math.max(20, s.to), t + d); f.connect(q); q.connect(g); }
+  else { f = AC.createOscillator(); f.type = s.wave; f.frequency.setValueAtTime(s.from, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, s.to), t + d); f.connect(g); }
+  g.connect(AC.destination); f.start(t); f.stop(t + d + 0.02);
+}
+document.getElementById("lista-sons").innerHTML = [["pulo", "Pulo"], ["freia", "Freada"], ["agarra", "Agarrar"], ["peca", "Peça"], ["lata", "Tambor, batida fraca", 2], ["lata", "Tambor, batida forte", 6], ["baque", "Queda", 5], ["abismo", "Abismo"], ["completo", "Andar completo"]].map(function (s) { return '<button data-som="' + s[0] + '" data-forca="' + (s[2] || 5) + '">' + s[1] + "</button>"; }).join("");
+
+// ---- botões e ciclo ----
+document.addEventListener("click", function (e) {
+  let b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.som) SONS[b.dataset.som](+b.dataset.forca);
+  if (b.dataset.copia) { let antes = b.textContent, diz = function (t) { b.textContent = t; setTimeout(function () { b.textContent = antes; }, 1600); }; navigator.clipboard.writeText(b.dataset.copia).then(function () { diz("Copiado"); }, function () { diz("Não deu para copiar"); }); }
+});
+let parado = matchMedia("(prefers-reduced-motion: reduce)").matches, lenta = true, quadro = 0;
+function alterna(id, muda) { let b = document.getElementById(id); b.addEventListener("click", function () { muda(); mostra(); }); }
+function mostra() { let p = document.getElementById("pausa"); p.textContent = parado ? "Continuar" : "Pausar tudo"; p.setAttribute("aria-pressed", parado); document.getElementById("lenta").setAttribute("aria-pressed", lenta); document.getElementById("troca").setAttribute("aria-pressed", emPixel); }
+alterna("pausa", function () { parado = !parado; }); alterna("lenta", function () { lenta = !lenta; }); alterna("troca", function () { emPixel = !emPixel; }); mostra();
+const CENAS = [cenaSegmentos(), cenaObra("tela-fluido", false), cenaObra("tela-pixel", true)], gestos = GESTOS.map(cenaGesto);
+let ultimo = 0, sobra = 0;
+function ciclo(agora) {                   // sempre 60 passos por segundo, mesmo em telas mais rápidas
+  sobra = Math.min(3, sobra + (agora - ultimo) / 16.667); ultimo = agora;
+  while (sobra >= 1) { sobra--; quadro++; andarSons(); if (!parado || quadro < 3) CENAS.forEach(function (f) { f(); }); let anda = !parado && (!lenta || quadro % 3 === 0); gestos.forEach(function (f) { f(anda || quadro < 3); }); }
+  requestAnimationFrame(ciclo);
+}
+requestAnimationFrame(ciclo);
+
+// ---- baixar a skill. No site, é um link comum; dentro do Claude, a página precisa pedir para salvar o arquivo ----
+document.getElementById("baixar").addEventListener("click", async function (e) {
+  if (!window.claude || !window.claude.use) return;
+  e.preventDefault(); let a = this, aviso = document.getElementById("aviso-baixar"); if (a.dataset.ocupado) return; a.dataset.ocupado = "1"; aviso.textContent = "Preparando o arquivo…";
+  try {
+    let d = await window.claude.use("downloads"); if (!d) throw new Error("indisponivel");
+    let q = await fetch(a.getAttribute("href")); if (!q.ok) throw new Error("arquivo"); await d.save({ filename: "estilos-de-jogos-skill.zip", data: await q.blob() }); aviso.textContent = "Arquivo salvo.";
+  } catch (erro) { aviso.textContent = "O arquivo não foi salvo. Tente de novo ou baixe pelo site: https://astr2dengine.vercel.app/estilos"; }
+  delete a.dataset.ocupado;
+});
+</script>
+</body>
+</html>

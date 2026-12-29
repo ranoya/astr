@@ -216,7 +216,8 @@ comEngine(function () {
 .usa{font-size:15px;color:var(--fraco)}.usa a{margin-right:10px}
 #catalogo article{padding:28px 0;border-top:1px solid var(--linha)}
 #catalogo h3{font-size:28px;font-weight:700;margin-bottom:8px}
-@media(max-width:760px){.demo{grid-template-columns:minmax(0,1fr)}.lado{grid-row:1}.ed{border-right:0;border-top:1px solid var(--linha);max-height:340px}.palco{min-height:220px}.larga .palco{min-height:300px}}
+@media(max-width:760px){.demo{grid-template-columns:minmax(0,1fr)}.lado{grid-row:1}.ed{border-right:0;border-top:1px solid var(--linha);max-height:340px}.palco{min-height:220px}.larga .palco{min-height:300px}#exemplo-goat .palco{min-height:500px}}
+.palco>details{max-height:calc(100% - 20px);overflow-y:auto;z-index:3!important}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--linha)}.stack td{border:0;padding:3px 0}.stack td:nth-child(2)::before{content:"Página: ";font-weight:600}.stack td:nth-child(3)::before{content:"Canvas: ";font-weight:600}.stack td:first-child{font-weight:700}}
 </style>
 <script src="asteroids.js"></script>
