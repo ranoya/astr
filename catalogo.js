@@ -50,5 +50,15 @@ window.ASTR_EXEMPLOS = [
     id: 'goat', titulo: 'Goat Engineer', arquivo: 'goat-engineer.js',
     texto: 'Uma cabra de capacete recolhe as peças perdidas de um prédio em obras, andar por andar. Ela anda, escala, pula e se agarra à tábua de cima; as cordas a levam sozinhas, para cima ou para baixo, e do teto caem tambores de tinta que rolam pelas tábuas e descem pelas escadas. Com todas as peças, uma escada desce do andar seguinte. São doze andares: seis desenhados em listas de blocos e seis sorteados a cada partida, ou todos sorteados. A cabra é um esqueleto calculado no próprio código, com mãos e cascos que se apoiam nos degraus e nas bordas. Dois visuais: LCD, em vetores de uma tinta só, e pixel art de 8 bits (tecla V). As medidas do movimento e dos tambores estão no começo do código, para experimentar.',
     usa: ['draw', 'follow', 'keyAction', 'keyMatrix', 'playSound', 'onMousePress']
+  },
+  {
+    id: 'asteroides2', titulo: 'Asteroides 2', arquivo: 'asteroides2.js',
+    texto: 'O clássico das rochas num monitor vetorial antigo. O feixe riscava cada linha direto no vidro, e o fósforo demorava a apagar: tudo o que se move deixa um rastro. As rochas arrastam um véu, os tiros deixam uma fila de pontos e o texto que muda some aos poucos. Nenhum objeto usa draw: cada um diz quais são as suas linhas, e um objeto só, o tubo, guarda os últimos quadros e os risca de novo, cada vez mais fracos. Nas opções, o tamanho do rastro, o halo, a cor do fósforo e o fundo transparente. As letras também são vetores, escritas em pares de algarismos.',
+    usa: ['draw', 'children', 'keyMatrix', 'keyAction', 'playSound', 'autosize']
+  },
+  {
+    id: 'infinito', titulo: 'Asteroides Infinito', arquivo: 'asteroides-infinito.js',
+    texto: 'O mesmo tubo de fósforo do Asteroides 2, agora sem bordas: a tela acompanha a nave, e as rochas surgem em volta dela, aonde quer que vá. É um jogo para mexer: em Opções há mais de trinta ajustes, da inércia da nave ao tamanho das rochas, da pontaria do disco à passagem do tempo. Experimente a atração pela nave, os nove tiros por disparo ou o rastro preso ao vidro, que faz o espaço inteiro virar linhas ao voar. Os pontos, as vidas e o radar também são riscados pelo feixe. Para começar com outros valores, escreva-os em ajustes, no alto do código.',
+    usa: ['follow', 'draw', 'children', 'keyMatrix', 'keyAction', 'playSound']
   }
 ];
