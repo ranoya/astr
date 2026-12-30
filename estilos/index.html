@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Estilos de jogos</title>
-<meta name="claude:search" content="Catálogo de estilos visuais para jogos: LCD de segmentos, LCD fluido, Pixel Art 8 bits, Alto Contraste Vetorial Soft e Vectrex. Cada estilo aparece numa cena animada, com paleta, princípios e a frase para pedi-lo. Mostra também os movimentos da cabra engenheira em câmera lenta e os sons.">
+<meta name="claude:search" content="Catálogo de estilos visuais para jogos: LCD de segmentos, LCD fluido, Pixel Art 8 bits, Alto Contraste Vetorial Soft, Vectrex e Vetorial com Texturas. Cada estilo aparece numa cena animada, com paleta, princípios e a frase para pedi-lo. Mostra também os movimentos da cabra engenheira em câmera lenta e os sons.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:title" content="Estilos de jogos">
 <meta property="og:image" content="https://astr2dengine.vercel.app/estilos/referencias/lcd-fluido.png">
@@ -73,10 +73,10 @@ canvas{display:block;width:100%;height:auto}
 </style>
 <section id="skill"><div class="dentro">
 <div class="texto"><h2>Leve os estilos com você</h2>
-<p>A skill reúne tudo o que uma IA precisa para fazer jogos nestes estilos: as fichas, o código, as imagens de referência e quatro jogos completos.</p>
-<a class="botao" id="baixar" href="https://astr2dengine.vercel.app/estilos/estilos-de-jogos-skill.zip" download>Baixar a skill (1,8 MB)</a>
+<p>A skill reúne tudo o que uma IA precisa para fazer jogos nestes estilos: as fichas, o código, as imagens de referência e cinco jogos.</p>
+<a class="botao" id="baixar" href="https://astr2dengine.vercel.app/estilos/estilos-de-jogos-skill.zip" download>Baixar a skill (2,4 MB)</a>
 <p id="aviso-baixar" role="status"></p>
-<p>Versão 1.3 (29/12/2026). Funciona junto com a skill do <a href="https://astr2dengine.vercel.app/" style="color:inherit">Asteroids Engine</a>, que cuida do motor e dos testes.</p></div>
+<p>Versão 1.4 (29/12/2026). Funciona junto com a skill do <a href="https://astr2dengine.vercel.app/" style="color:inherit">Asteroids Engine</a>, que cuida do motor e dos testes.</p></div>
 <div class="texto"><div><h3>Para usar no Claude</h3><ol><li>Baixe o arquivo .zip. Não precisa abri-lo.</li><li>Adicione-o onde você gerencia as suas skills.</li><li>Peça um jogo e diga o estilo, com uma das frases acima.</li></ol></div>
 <div><h3>Em outra IA, ou sem ela</h3><p>Abra o .zip, anexe a ficha e os módulos do estilo ao pedido, ou copie as funções para o seu código. São arquivos JavaScript soltos, sem dependências.</p></div></div>
 </div></section>
@@ -91,6 +91,7 @@ canvas{display:block;width:100%;height:auto}
 <script src="https://astr2dengine.vercel.app/estilos/codigo/cenario-obra.js"></script>
 <script src="https://astr2dengine.vercel.app/estilos/codigo/sons.js"></script>
 <script src="https://astr2dengine.vercel.app/estilos/codigo/figuras-segmentos.js"></script>
+<script src="https://astr2dengine.vercel.app/estilos/codigo/texturas.js"></script>
 <script src="https://astr2dengine.vercel.app/estilos/codigo/vectrex.js"></script>
 <script src="https://astr2dengine.vercel.app/estilos/codigo/vetorial.js"></script>
 <script src="https://astr2dengine.vercel.app/estilos/codigo/vetorial-cenario.js"></script>
@@ -117,7 +118,11 @@ const ESTILOS = [
   { id: "vectrex", nome: "Vectrex", fundo: "#0b1330", letra: "#e6efff", escuro: true, jogos: "Asteroides 2", pedido: "Faça no estilo Vectrex.",
     texto: "Linhas de luz num tubo de fósforo. O que se move deixa um rastro, porque o vidro demora a apagar. Nada é preenchido: só há contornos vazados.",
     cores: [["Vidro", "#030407"], ["Aceso", "#f2f8ff"], ["Cauda", "#4d7dff"], ["Verde", "#12c24a"], ["Âmbar", "#ff8a00"]],
-    regras: ["Bom para naves, tiro e arcades do começo dos anos 1980.", "Linhas retas e duras, de uma espessura só.", "O rastro vale para tudo, até para o placar.", "Uma cor de fósforo por jogo. Aqui, ela troca de tempos em tempos."] }
+    regras: ["Bom para naves, tiro e arcades do começo dos anos 1980.", "Linhas retas e duras, de uma espessura só.", "O rastro vale para tudo, até para o placar.", "Uma cor de fósforo por jogo. Aqui, ela troca de tempos em tempos."] },
+  { id: "texturas", nome: "Vetorial com Texturas", fundo: "#b9cbd1", letra: "#141517", jogos: "BlackFox", pedido: "Faça no estilo Vetorial com Texturas.",
+    texto: "Figuras de geometria forte e cor sólida sobre superfícies feitas de linhas, pontos e losangos. Entre um traço e outro há sempre um vão, e por ele se vê o que está embaixo.",
+    cores: [["Papel", "#f7f8fa"], ["Tinta", "#26282b"], ["Figura", "#141517"], ["Água", "#b9cbd1"], ["Mata", "#a4a4a6"], ["Nuvem", "#7d7f88"], ["Destaque", "#e88a00"], ["Perigo", "#dc3b2a"]],
+    regras: ["Bom para voo, tiro, corrida e mapas vistos de cima.", "Cada material tem a sua textura: a água brilha em quadradinhos, a nuvem é uma trama de losangos.", "As sombras são inteiras e deslocadas, e dizem a que altura cada coisa está.", "Poucas cores, chapadas. Aqui, os temas do jogo se revezam."] }
 ];
 document.getElementById("estilos").innerHTML = ESTILOS.map(function (e) {
   return '<section class="estilo' + (e.escuro ? " escuro" : "") + '" id="' + e.id + '" style="--fundo:' + e.fundo + ";--letra:" + e.letra + '"><div class="dentro"><canvas id="tela-' + e.id + '" width="800" height="460" role="img" aria-label="Cena animada no estilo ' + e.nome + '"></canvas><div class="texto"><h2>' + e.nome + "</h2><p>" + e.texto + '</p><ul class="cores">' + e.cores.map(function (c) { return '<li><i style="background:' + c[1] + '"></i>' + c[0] + "</li>"; }).join("") + '</ul><ul class="regras">' + e.regras.map(function (r) { return "<li>" + r + "</li>"; }).join("") + "</ul><p>Usado em " + e.jogos + '.</p><div class="barra"><button style="padding-block:8px;text-align:left" data-copia="' + e.pedido + '">Copiar: “' + e.pedido + "”</button></div></div></div></section>";
@@ -236,6 +241,40 @@ function cenaVectrex() {
   return function () { passo(); let c = T.abre().c; c.translate(X, Y); tubo.mostrar(c, { l: -X, t: -Y, w: W, h: H }); };
 }
 
+// ---- cena 6: um voo sobre o rio, que troca de tema ----
+function cenaTexturas() {
+  let W = 700, H = 402, X = W / 2, Y = H / 2, V = TEXTURAS, C = V.COR, ESC = 0.62, T = tela("tela-texturas", W, H), t = 0, fase = 0, cam = 0, temas = ["snow", "terracota", "military", "riverraid", "night", "infrared"], acaso = function (a, b) { return a + Math.random() * (b - a); };
+  V.sortear(22); V.tema(temas[0]); V.quadro({ l: -X, r: X, t: -Y, b: Y }, 0); for (let i = 0; i < 2; i++) V.andar(2, 3);
+  let nave = { x: V.rio(74), y: 74, vx: 0, virar: 0 }, trilha = [], drones = [[-54, 63], [54, 63]].map(function (l, i) { return { x: nave.x + l[0], y: nave.y + l[1], vx: 0, vy: 0, virar: 0, lugar: l, fase: i * 2 }; }), inimigos = [], tiros = [], cacos = [], ondas = []; cam = nave.x;
+  let explodir = function (e) { ondas.push({ x: e.x, y: e.y, t: 0, g: acaso(0, 6), r: e.nome === "grande" ? 80 : 46 }); for (let i = 0; i < 13; i++) { let a = acaso(0, 6.3), v = acaso(1, 5); cacos.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: a, roda: acaso(-0.3, 0.3), r: acaso(4, 11), vida: acaso(24, 52), t: 0, tinta: i % 3 === 0 }); } };
+  let passo = function () {
+    t++; if (t % 660 === 0) V.tema(temas[++fase % temas.length]); V.andar(2, 3);
+    if (t % 200 === 60) { let x = V.rio(-Y) + acaso(-120, 120), g = t % 600 === 460; for (let i = 0; i < (g ? 1 : 4); i++) inimigos.push({ nome: g ? "grande" : "pequeno", x0: x, x: x, y: -Y - 50 - i * 58, t: -i * 14, vida: g ? 9 : 1, bate: 0, giro: 0 }); }
+    inimigos.forEach(function (e) { e.t++; e.y += e.nome === "grande" ? 1.3 : 2.1; let antes = e.x; e.x = e.x0 + Math.sin(e.t * 0.03) * (e.nome === "grande" ? 40 : 95); e.giro = e.nome === "grande" ? e.t * 0.012 : -(e.x - antes) * 0.12; if (e.bate) e.bate--; V.sombra(e); });
+    // o piloto: segue o rio e se alinha com quem vem à frente. A nave demora a pegar e a parar, e a tela chega um pouco depois
+    let alvo = inimigos.filter(function (e) { return e.y > -Y && e.y < nave.y - 60; }).sort(function (a, b) { return b.y - a.y; })[0], quer = (alvo ? alvo.x : V.rio(-60)) - nave.x;
+    nave.vx += (Math.max(-6, Math.min(6, quer * 0.07)) - nave.vx) * 0.13; nave.x += nave.vx; nave.y = 74 + Math.sin(t * 0.013) * 26; nave.virar += (Math.max(-1, Math.min(1, nave.vx / 4)) - nave.virar) * 0.2; V.sombra(nave); cam += (nave.x - cam) * 0.045;
+    trilha.unshift([nave.x, nave.y]); trilha.length = Math.min(trilha.length, 9); let p = trilha[trilha.length - 1];
+    drones.forEach(function (d) { let f = t * 0.05 + d.fase; d.vx = (d.vx + (p[0] + d.lugar[0] + Math.sin(f) * 5 - d.x) * 0.05) * 0.8; d.vy = (d.vy + (p[1] + d.lugar[1] + Math.cos(f * 1.3) * 4 - d.y) * 0.05) * 0.8; d.x += d.vx; d.y += d.vy; d.virar += (Math.max(-1, Math.min(1, d.vx / 4)) - d.virar) * 0.16; V.sombra(d); });
+    if (alvo && Math.abs(quer) < 30 && t % 9 === 0) tiros.push({ x: nave.x, y: nave.y - 40 });
+    tiros = tiros.filter(function (s) { s.y -= 13; let e = inimigos.find(function (e) { return Math.abs(e.x - s.x) < (e.nome === "grande" ? 40 : 24) && Math.abs(e.y - s.y) < 26; }); if (e) { e.bate = 4; if (--e.vida <= 0) { explodir(e); inimigos.splice(inimigos.indexOf(e), 1); } } return !e && s.y > -Y - 20; });
+    inimigos = inimigos.filter(function (e) { return e.y < Y + 90; }); ondas = ondas.filter(function (o) { return ++o.t < 18; });
+    cacos = cacos.filter(function (c) { c.x += c.vx; c.y += c.vy; c.vx *= 0.97; c.vy *= 0.97; c.g += c.roda; return ++c.t < c.vida; });
+  };
+  return function () {
+    passo(); let c = T.abre().c; c.translate(X, Y); c.translate(-cam, 0); V.quadro({ l: cam - X, r: cam + X, t: -Y, b: Y }, cam);
+    V.terreno(c); V.sombrasDasNuvens(c); c.fillStyle = C.sombra;      // o chão e, sobre ele, todas as sombras
+    inimigos.forEach(function (e) { V.figura(c, e.nome, e.x + e.sx, e.y + e.sy, 0.68, e.giro); }); cacos.forEach(function (o) { let k = 1 - o.t / o.vida; V.triangulo(c, o.x + 18, o.y + 34 * k, o.r * 0.7 * k, o.g); });
+    drones.forEach(function (d) { V.desenhar(c, V.SOMBRA_DRONE, C.sombra, d.x + d.sx, d.y + d.sy, ESC, d.virar); }); V.desenhar(c, V.SOMBRA_NAVE, C.sombra, nave.x + nave.sx, nave.y + nave.sy, ESC, nave.virar);
+    V.nuvens(c, false);
+    ondas.forEach(function (o) { let k = o.t / 18, r = o.r * (0.4 + k); c.globalAlpha = 1 - k; c.fillStyle = o.t < 5 ? "#fff" : C.portador; c.beginPath(); for (let i = 0; i < 16; i++) { let a = o.g + i * Math.PI / 8, q = i % 2 ? r : r * 0.55; c.lineTo(o.x + Math.cos(a) * q, o.y + Math.sin(a) * q); } c.closePath(); c.fill(); c.globalAlpha = 1; });
+    inimigos.forEach(function (e) { c.fillStyle = e.bate ? C.perigo : e.nome === "grande" ? C.portador : C.inimigo; V.figura(c, e.nome, e.x, e.y, 0.8, e.giro); });
+    tiros.forEach(function (s) { let h = (t * 23 + s.x * 0.7) % 360; if (C.matiz) h = C.matiz[0] + C.matiz[1] * (0.5 + 0.5 * Math.sin(h * Math.PI / 180)); [[4.2, "hsla(" + h + ",100%,76%,.3)"], [2, "hsl(" + h + ",100%,75%)"], [0.8, "hsl(" + h + ",100%,95%)"]].forEach(function (q) { c.fillStyle = q[1]; c.fillRect(s.x - q[0] * 1.2, s.y - 22, q[0] * 2.4, 22); }); });
+    drones.forEach(function (d) { V.desenhar(c, V.DRONE, C.nave, d.x, d.y, ESC, d.virar); }); V.desenhar(c, V.NAVE, C.nave, nave.x, nave.y, ESC, nave.virar);
+    cacos.forEach(function (o) { c.fillStyle = o.tinta ? C.tinta : C.inimigo; V.triangulo(c, o.x, o.y, o.r * (1 - o.t / o.vida), o.g); }); V.nuvens(c, true);
+  };
+}
+
 // ---- os gestos, um por quadro ----
 const laje = { x0: -200, x1: 400, y0: 96, y1: 96, laje: true }, vazio = { feito: false, escadas: [], cordas: [], elevadores: [], moveis: [] };
 const GESTOS = [
@@ -276,7 +315,7 @@ let parado = matchMedia("(prefers-reduced-motion: reduce)").matches, lenta = tru
 function alterna(id, muda) { let b = document.getElementById(id); b.addEventListener("click", function () { muda(); mostra(); }); }
 function mostra() { let p = document.getElementById("pausa"); p.textContent = parado ? "Continuar" : "Pausar tudo"; p.setAttribute("aria-pressed", parado); document.getElementById("lenta").setAttribute("aria-pressed", lenta); document.getElementById("troca").setAttribute("aria-pressed", emPixel); }
 alterna("pausa", function () { parado = !parado; }); alterna("lenta", function () { lenta = !lenta; }); alterna("troca", function () { emPixel = !emPixel; }); mostra();
-const CENAS = [cenaSegmentos(), cenaObra("tela-fluido", false), cenaObra("tela-pixel", true), cenaVetorial(), cenaVectrex()], gestos = GESTOS.map(cenaGesto);
+const CENAS = [cenaSegmentos(), cenaObra("tela-fluido", false), cenaObra("tela-pixel", true), cenaVetorial(), cenaVectrex(), cenaTexturas()], gestos = GESTOS.map(cenaGesto);
 const TELAS = ESTILOS.map(function (e) { return document.getElementById("tela-" + e.id); }), QUADROS = GESTOS.map(function (g, i) { return document.getElementById("gesto-" + i); });
 function aVista(el) { let q = el.getBoundingClientRect(); return quadro < 3 || (q.bottom > 0 && q.top < innerHeight); }      // só anda o que se vê; no começo, todas se desenham uma vez
 let ultimo = 0, sobra = 0;
