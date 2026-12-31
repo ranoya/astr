@@ -441,6 +441,7 @@ function desenhar(c) {
   for (let n = T.memoria.length - 1; n >= 0; n--) { let M = T.memoria[n], de = n > 48 ? 4 : n > 16 ? 2 : 1, b = brilho(n) * (n ? limite((max - n) / 10, 0, 1) : 1); if (b < FOSFORO.some || M.n % de && n) continue; b *= Math.sqrt(de); for (let t in M.g) traco(M.g[t], t, n, n ? b * 0.8 : 0.95); }
   if (h && M0) { somar(); for (let t in M0.g) { c.strokeStyle = cor(t, 9); [[10, 0.08], [5, 0.17]].forEach(function (k) { c.lineWidth = k[0] / z; c.globalAlpha = k[1] * h * 1.3; c.stroke(M0.g[t].p); }); } normal(); } c.restore();
   // daqui em diante, o que fica parado na tela
+  if (estado !== "jogo") { mapaAberto = false; palco.cursor = null; }      // a mira do mapa esconde o cursor: fora da partida, ele sempre volta
   fixos = {}; botoes = []; if (estado === "jogo" || estado === "vitoria" || estado === "derrota") { if (estado === "jogo") { marcasNoMundo(); oMapa(); aInterface(); } if (estado !== "jogo") oFim(); } else if (estado === "inicio") aAbertura(); else if (estado === "ajuda") aAjuda(); else oArranjo();
   osAvisos();
   let lista = Object.keys(fixos).map(function (k) { return fixos[k]; }); lista.forEach(function (g) { c.strokeStyle = cor(g.tinta, 0); c.lineWidth = 1.25; c.globalAlpha = g.forca; c.stroke(g.p); }); if (h) { somar(); lista.forEach(function (g) { if (g.forca < 0.3) return; c.strokeStyle = cor(g.tinta, 9); c.lineWidth = 5; c.globalAlpha = 0.17 * h * g.forca; c.stroke(g.p); }); normal(); } c.restore();
