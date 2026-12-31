@@ -94,14 +94,14 @@ const FACETAS = (function () {
     let olhar = obliqua(o) ? [0.42, -0.36, 1] : normal([cam.x - o.x, cam.y - o.y, cam.foco - z]);
     faces.forEach(function (f) {
       let w = f.p.map(g), q = w.map(P), a = area(q); if (a <= 0.02) { if (!f.dupla || a > -0.02) return; w.reverse(); q.reverse(); }
-      let d = 0; w.forEach(function (v) { d += v[0] * olhar[0] + v[1] * olhar[1] + v[2] * olhar[2]; }); lista.push({ q: q, d: d / w.length + (f.frente || 0) * (o.esc || 1), n: normal(cruz(w)), m: f.m, fino: f.fino });
+      let d = 0; w.forEach(function (v) { d += v[0] * olhar[0] + v[1] * olhar[1] + v[2] * olhar[2]; }); lista.push({ q: q, d: d / w.length + (f.frente || 0) * (o.esc || 1), n: normal(cruz(w)), m: f.m, fino: f.fino, brilha: f.brilha });
     });
     lista.sort(function (a, b) { return a.d - b.d; });
     let c = regras.contraluz === "nunca" ? null : o.contra || amb.contra || (regras.contraluz === "sempre" ? css(amb.claro) : null);
     if (c && z > -900) {                  // contraluz: a mesma silhueta, deslocada para o lado da luz de trás
       let e = (o.fio || 1.7) * ponto(0, 0, z)[2]; ctx.save(); ctx.translate(amb.lado[0] * e, amb.lado[1] * e); ctx.fillStyle = c; ctx.beginPath(); lista.forEach(function (f) { risca(ctx, f.q); }); ctx.fill(); ctx.restore();
     }
-    ctx.lineWidth = regras.traco === "pixels" ? 1 : 0.35; ctx.lineJoin = "round"; lista.forEach(function (f) { ctx.fillStyle = ctx.strokeStyle = tinta(ctx, f.m, f.n, longe, f.fino); ctx.beginPath(); risca(ctx, f.q); ctx.fill(); ctx.stroke(); });
+    ctx.lineWidth = regras.traco === "pixels" ? 1 : 0.35; ctx.lineJoin = "round"; lista.forEach(function (f) { ctx.fillStyle = ctx.strokeStyle = f.brilha || tinta(ctx, f.m, f.n, longe, f.fino); ctx.beginPath(); risca(ctx, f.q); ctx.fill(); ctx.stroke(); });
   }
   function sombra(ctx, faces, o) {        // soma ao caminho aberto a sombra do modelo, deitada no chão. Quem chama preenche tudo de uma vez
     let g = girado(o), P = projetor({ x: o.x, y: 0, z: o.z }), f = (o.voa ? 0.22 : 1) / Math.max(0.3, -luz[1]);
