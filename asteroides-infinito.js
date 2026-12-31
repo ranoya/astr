@@ -1,4 +1,4 @@
-// ASTEROIDES, espaço infinito: a nave voa sem bordas, e a tela a acompanha. Rochas e discos surgem em volta dela, fora da vista,
+// ASTEROIDES INFINITO: a nave voa sem bordas, e a tela a acompanha. Rochas e discos surgem em volta dela, fora da vista,
 // e somem quando ficam longe. O desenho imita um monitor vetorial antigo, com o rastro do fósforo. Feito com o Asteroids Engine.
 //
 // A e D (ou as setas) giram · W acelera · Espaço atira (segure para repetir) · P pausa

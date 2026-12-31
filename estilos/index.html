@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Estilos de jogos</title>
-<meta name="claude:search" content="Catálogo de estilos visuais para jogos: LCD de segmentos, LCD fluido, Pixel Art 8 bits, Alto Contraste Vetorial Soft, Vectrex e Vetorial com Texturas. Cada estilo aparece numa cena animada, com paleta, princípios e a frase para pedi-lo. Mostra também os movimentos da cabra engenheira em câmera lenta e os sons.">
+<meta name="claude:search" content="Catálogo de estilos visuais para jogos: LCD de segmentos, LCD fluido, Pixel Art 8 bits, Alto Contraste Vetorial Soft, Vectrex, Vetorial com Texturas e Pseudo 3D. Cada estilo aparece numa cena animada, com paleta, princípios e a frase para pedi-lo. Mostra também os movimentos da cabra engenheira em câmera lenta e os sons.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:title" content="Estilos de jogos">
 <meta property="og:image" content="https://astr2dengine.vercel.app/estilos/referencias/lcd-fluido.png">
@@ -73,10 +73,10 @@ canvas{display:block;width:100%;height:auto}
 </style>
 <section id="skill"><div class="dentro">
 <div class="texto"><h2>Leve os estilos com você</h2>
-<p>A skill reúne tudo o que uma IA precisa para fazer jogos nestes estilos: as fichas, o código, as imagens de referência e seis jogos.</p>
-<a class="botao" id="baixar" href="https://astr2dengine.vercel.app/estilos/estilos-de-jogos-skill.zip" download>Baixar a skill (2,9 MB)</a>
+<p>A skill reúne tudo o que uma IA precisa para fazer jogos nestes estilos: as fichas, o código, as imagens de referência e sete jogos.</p>
+<a class="botao" id="baixar" href="https://astr2dengine.vercel.app/estilos/estilos-de-jogos-skill.zip" download>Baixar a skill (3,6 MB)</a>
 <p id="aviso-baixar" role="status"></p>
-<p>Versão 1.5 (29/12/2026). Funciona junto com a skill do <a href="https://astr2dengine.vercel.app/" style="color:inherit">Asteroids Engine</a>, que cuida do motor e dos testes.</p></div>
+<p>Versão 1.6 (31/12/2026). Funciona junto com a skill do <a href="https://astr2dengine.vercel.app/" style="color:inherit">Asteroids Engine</a>, que cuida do motor e dos testes.</p></div>
 <div class="texto"><div><h3>Para usar no Claude</h3><ol><li>Baixe o arquivo .zip. Não precisa abri-lo.</li><li>Adicione-o onde você gerencia as suas skills.</li><li>Peça um jogo e diga o estilo, com uma das frases acima.</li></ol></div>
 <div><h3>Em outra IA, ou sem ela</h3><p>Abra o .zip, anexe a ficha e os módulos do estilo ao pedido, ou copie as funções para o seu código. São arquivos JavaScript soltos, sem dependências.</p></div></div>
 </div></section>
@@ -91,6 +91,8 @@ canvas{display:block;width:100%;height:auto}
 <script src="https://astr2dengine.vercel.app/estilos/codigo/cenario-obra.js"></script>
 <script src="https://astr2dengine.vercel.app/estilos/codigo/sons.js"></script>
 <script src="https://astr2dengine.vercel.app/estilos/codigo/figuras-segmentos.js"></script>
+<script src="https://astr2dengine.vercel.app/estilos/codigo/boneco.js"></script>
+<script src="https://astr2dengine.vercel.app/estilos/codigo/pseudo3d.js"></script>
 <script src="https://astr2dengine.vercel.app/estilos/codigo/texturas.js"></script>
 <script src="https://astr2dengine.vercel.app/estilos/codigo/vectrex.js"></script>
 <script src="https://astr2dengine.vercel.app/estilos/codigo/vetorial.js"></script>
@@ -123,7 +125,11 @@ const ESTILOS = [
   { id: "texturas", nome: "Vetorial com Texturas", fundo: "#b9cbd1", letra: "#141517", jogos: "BlackFox e Colibri", pedido: "Faça no estilo Vetorial com Texturas.",
     texto: "Figuras de geometria forte e cor sólida sobre superfícies feitas de linhas, pontos e losangos. Entre um traço e outro há sempre um vão, e por ele se vê o que está embaixo.",
     cores: [["Papel", "#f7f8fa"], ["Tinta", "#26282b"], ["Figura", "#141517"], ["Água", "#b9cbd1"], ["Mata", "#a4a4a6"], ["Nuvem", "#7d7f88"], ["Destaque", "#e88a00"], ["Perigo", "#dc3b2a"]],
-    regras: ["Bom para voo, tiro, corrida e mapas vistos de cima.", "Cada material tem a sua textura: a água brilha em quadradinhos, a nuvem é uma trama de losangos.", "As sombras são inteiras e deslocadas, e dizem a que altura cada coisa está.", "Quem voa parece ter volume: a forma se inclina nas curvas e ao acelerar.", "Poucas cores, chapadas. Aqui, os temas do jogo se revezam."] }
+    regras: ["Bom para voo, tiro, corrida e mapas vistos de cima.", "Cada material tem a sua textura: a água brilha em quadradinhos, a nuvem é uma trama de losangos.", "As sombras são inteiras e deslocadas, e dizem a que altura cada coisa está.", "Quem voa parece ter volume: a forma se inclina nas curvas e ao acelerar.", "Poucas cores, chapadas. Aqui, os temas do jogo se revezam."] },
+  { id: "pseudo-3d", nome: "Pseudo 3D", fundo: "#2a2740", letra: "#fff3cf", escuro: true, jogos: "Serviço Arriscado", pedido: "Faça no estilo Pseudo 3D.",
+    texto: "Um desenho 2D que parece ter volume. Os objetos são placas retas, cada uma de um tom só, conforme o lado para onde olha. As pessoas são o contrário: chapadas e geométricas, com vida no movimento.",
+    cores: [["Laje", "#2a2740"], ["Quina", "#565170"], ["Ocre", "#d9a441"], ["Petróleo", "#3e8f92"], ["Tijolo", "#c9644b"], ["Terno", "#323c68"], ["Porta", "#efe3c8"], ["Destaque", "#ffd23f"]],
+    regras: ["Bom para plataforma, ação, voo e prédios vistos em corte.", "Quatro tons por material, sem degradê nem contorno.", "Volume só em objetos, veículos, árvores e prédios.", "Gente e bichos têm traço duro e gestos macios: respiram, coçam a cabeça, travam o pé antes de virar.", "Textos sempre em caixas ou balões de quadrinhos."] }
 ];
 document.getElementById("estilos").innerHTML = ESTILOS.map(function (e) {
   return '<section class="estilo' + (e.escuro ? " escuro" : "") + '" id="' + e.id + '" style="--fundo:' + e.fundo + ";--letra:" + e.letra + '"><div class="dentro"><canvas id="tela-' + e.id + '" width="800" height="460" role="img" aria-label="Cena animada no estilo ' + e.nome + '"></canvas><div class="texto"><h2>' + e.nome + "</h2><p>" + e.texto + '</p><ul class="cores">' + e.cores.map(function (c) { return '<li><i style="background:' + c[1] + '"></i>' + c[0] + "</li>"; }).join("") + '</ul><ul class="regras">' + e.regras.map(function (r) { return "<li>" + r + "</li>"; }).join("") + "</ul><p>Usado em " + e.jogos + '.</p><div class="barra"><button style="padding-block:8px;text-align:left" data-copia="' + e.pedido + '">Copiar: “' + e.pedido + "”</button></div></div></div></section>";
@@ -321,7 +327,52 @@ let parado = matchMedia("(prefers-reduced-motion: reduce)").matches, lenta = tru
 function alterna(id, muda) { let b = document.getElementById(id); b.addEventListener("click", function () { muda(); mostra(); }); }
 function mostra() { let p = document.getElementById("pausa"); p.textContent = parado ? "Continuar" : "Pausar tudo"; p.setAttribute("aria-pressed", parado); document.getElementById("lenta").setAttribute("aria-pressed", lenta); document.getElementById("troca").setAttribute("aria-pressed", emPixel); }
 alterna("pausa", function () { parado = !parado; }); alterna("lenta", function () { lenta = !lenta; }); alterna("troca", function () { emPixel = !emPixel; }); mostra();
-const CENAS = [cenaSegmentos(), cenaObra("tela-fluido", false), cenaObra("tela-pixel", true), cenaVetorial(), cenaVectrex(), cenaTexturas()], gestos = GESTOS.map(cenaGesto);
+// ---- cena 7: um prédio em corte. O espião dá voltas, o guarda se distrai, e a luz muda de hora ----
+function cenaPseudo3D() {
+  let W = 440, H = 253, V = PSEUDO3D, F = V.F, M = V.MODELOS, T = tela("tela-pseudo-3d", W, H), t = 0, cy = 9, hora = 0, horas = [0, 2, 3, 1], E = -168, D = 96, D2 = 42;
+  let vert = { tipo: "vertical", x: -132, topo: 0, base: 110 }, rol = { tipo: "escada", x0: 84, x1: -68, s: -1, larg: 152, sobe: 1, tempo: 0, topo: 0, base: 110 };
+  let gente = function (x, y, lado) { return { x: x, y: y, z: V.ZP, vx: 0, vy: 0, lado: lado, rumo: lado > 0 ? 0 : Math.PI, costas: 0, u: 0, b: BONECO.novo() }; }, eu = gente(-20, 0, 1), guarda = gente(-78, 110, 1), fase = 0, q = 0, freia = 0, P = BONECO.POSES; guarda.z = -44; eu.b.folga = 9999;
+  let av = { x: 175, y: -62, z: -330, vx: 1.4, lado: 1, guinada: 0, vg: 0, rola: 0, h: 0, esc: 0.8 };
+  let anda = function (c, v) { let g = c.vx; c.vx = v; let p = BONECO.anda(c); c.vx = g; return p; }, passar = function (n) { fase = n; q = 0; };
+  let correr = function (alvo) {           // com inércia: arranca aos poucos e, para virar, trava o pé da frente antes
+    let l = Math.sign(alvo - eu.x) || 1, falta = Math.abs(alvo - eu.x); eu.z += (V.ZP - eu.z) * 0.15; eu.costas *= 0.84; if (l !== eu.lado && Math.abs(eu.vx) > 0.6) freia = 1; if (l !== eu.lado) eu.lado = l;
+    if (freia) { eu.vx -= Math.sign(eu.vx) * Math.min(Math.abs(eu.vx), 0.13); if (Math.abs(eu.vx) < 0.15) freia = 0; } else { let v = falta < eu.vx * eu.vx / 0.26 + 2 ? 0 : l * 2.1; eu.vx += Math.max(-0.13, Math.min(0.12, (v - eu.vx) * l)) * l; }
+    eu.x += eu.vx; BONECO.virar(eu, freia ? 0.12 : 0.24); let n = freia ? "freia" : Math.abs(eu.vx) > 0.14 ? "anda" : "parado"; BONECO.agir(eu, n, n === "freia" ? P.freia() : n === "anda" ? BONECO.anda(eu) : P.parado(t, 0), true); return falta < 4 && Math.abs(eu.vx) < 0.3;
+  };
+  let parado = function (gesto, dura) { if (q === 8) { eu.b.gesto = gesto; eu.b.gt = 0; } eu.vx *= 0.8; BONECO.virar(eu, 0.2); BONECO.agir(eu, "parado", P.parado(t, 0), true); return q > dura; };
+  let FASES = [
+    function () { return correr(62); }, function () { return parado("celular", 270); }, function () { return correr(-132); },
+    function () { eu.z += (V.ZE + 5 - eu.z) * 0.15; eu.costas += (1 - eu.costas) * 0.16; eu.x += (vert.x - eu.x) * 0.2; if (q < 14) { BONECO.agir(eu, "anda", anda(eu, 0.8), true); return false; } eu.vy += (4.4 - eu.vy) * 0.09; eu.y = Math.min(110, eu.y + eu.vy); BONECO.agir(eu, "desliza", P.desliza(t), false); if (eu.y < 110) return false; eu.b.m.pesoV += eu.vy * 0.04; eu.vy = 0; return true; },
+    function () { return correr(20); }, function () { return correr(-40); }, function () { return parado("cabeca", 130); }, function () { return correr(86); },
+    function () { eu.z += (V.ZE - eu.z) * 0.15; if (q === 1) eu.par = 0; if (q > 10) eu.par += 1.5 / rol.larg; eu.lado = -1; BONECO.virar(eu, 0.2); eu.x += (rol.x0 - rol.larg * eu.par - eu.x) * 0.3; eu.y += (V.alturaRolante(rol, eu.par * rol.larg) - eu.y) * 0.6; let anda2 = q % 200 < 60 || q < 12; eu.vx = -0.9; BONECO.agir(eu, anda2 ? "anda" : "parado", anda2 ? anda(eu, 0.95) : P.parado(t, 0), true); if (eu.par < 1) return false; eu.y = 0; return true; }
+  ];
+  let pinta = function (c, traje) { return function (g) { let p = F.ponto(c.x, c.y, c.z); BONECO.desenhar(g, c, traje, { x: p[0], y: p[1], k: p[2] }, function (m, u) { return F.cor(m, u, 0); }); }; }, noAlto = function (g, z, y0, y1, fn) { let a = F.ponto(0, y0, z)[1], b = F.ponto(0, y1, z)[1] + 0.4; g.save(); g.beginPath(); g.rect(-600, a, 1200, b - a); g.clip(); fn(g); g.restore(); };
+  return function () {
+    t++; q++; rol.tempo = t; if (t % 620 === 0) hora = (hora + 1) % 4; let h = V.HORAS[horas[hora]], subindo = fase === 3 || fase === 8; if (FASES[fase]()) { if (fase === 1) eu.b.gesto = null; passar((fase + 1) % FASES.length); }
+    BONECO.agir(guarda, "parado", P.parado(t, 2), true); BONECO.ocioso(guarda, BONECO.A_TOA.guarda);
+    if ((av.x - 182) * av.lado > 34) av.lado = -av.lado; av.vg += ((av.lado > 0 ? 0 : Math.PI) - av.guinada) * 0.007; av.vg *= 0.85; av.guinada += av.vg; av.rola += (-av.vg * 10 + Math.sin(t * 0.035) * 0.06 - av.rola) * 0.14; av.vx += (Math.cos(av.guinada) * 1.3 - av.vx) * 0.03; av.x += av.vx; av.h += 0.9;
+    let g = T.abre().c, corpo = pinta(eu, BONECO.TRAJES.espiao); g.save(); g.translate(W / 2, H / 2 - cy); F.cam.x = 22; F.cam.y = cy; F.cam.foco = 430; V.iluminar(Object.assign({}, h, { contra: null })); let fio = function (o) { return Object.assign({ contra: h.contra }, o); };      // o fio de luz fica só ao ar livre
+    // o ar livre: céu em faixas, nuvens de duas superfícies, serras e o avião
+    let claro = F.cor("camisa", 0.9, 0.3), barriga = F.cor("camisa", 0.42, 0.4); V.ceu(g, W, cy - H / 2 - 2, cy + H / 2, h); V.nuvem(g, 150 + Math.sin(t * 0.002) * 20, -84, 46, 13, 8, claro, barriga); V.nuvem(g, -190, -30, 40, 12, -6, claro, barriga);
+    g.fillStyle = h.chao; g.fillRect(-300, F.ponto(0, 110, -2200)[1], 600, 90); F.desenhar(g, M.serras[1], { x: 460, y: 110, z: -1500, esc: 0.8 }); F.desenhar(g, M.serras[2], { x: -900, y: 110, z: -1700, esc: 0.7 }); F.desenhar(g, M.aviao.concat(M.helice(av.h)), fio(av));
+    V.chapa(g, E - 200, 600, 110, 0, -330, "calcada", 0.55); F.desenhar(g, M.arvores[0], fio({ x: 168, y: 110, z: -190, esc: 1.25, guinada: 1 })); F.desenhar(g, M.arvores[2], fio({ x: 226, y: 110, z: -130, esc: 1.1 }));
+    F.desenhar(g, M.moto, fio({ x: 134, y: 110, z: -46 })); V.chapa(g, D2, D + 8, 0, 0, -V.FUNDO, "teto", 0.5);
+    // a varanda: só um peitoril de vidro
+    g.globalAlpha = 0.42; V.parede(g, D2, D + 4, -25, 0, -V.FUNDO, "vidraca", 0.6); g.globalAlpha = 1; V.parede(g, D2, D + 4, -27, -25, -V.FUNDO, "metal", 0.7); F.desenhar(g, M.planta, { x: 88, y: 0, z: 0 });
+    let furo = function (l, y, a, b) { let c = l.tipo === "escada" ? [l.x1 - 13, l.x0 - l.larg * 0.42] : [l.x - 12, l.x + 12], p = [[c[0], y, -74], [c[1], y, -74], [c[1], y, -46], [c[0], y, -46]]; V.face(g, p, "poco", 0.06); g.save(); g.beginPath(); F.risca(g, p.map(function (v) { return F.ponto(v[0], v[1], v[2]); })); g.clip(); V.escada(g, l, a, b, subindo ? function () { corpo(g); } : null); g.restore(); };
+    [[0, D2, "parede0", [-100, 0]], [110, D, "parede1", [-60, 62]]].forEach(function (s, i) {
+      let y = s[0], yt = y - V.PE, na = [vert, rol]; g.save(); V.abertura(g, E, s[1], yt - 0.7, y + 0.7); V.comodo(g, { e: E, d: s[1], y: y, cor: s[2], luzes: s[3], semParede: i ? 0 : 1 });
+      if (i) { V.porta(g, -96, y, 0); V.porta(g, -22, y, 0, "docs"); } else { V.janela(g, -96, y); V.porta(g, -52, y, 0); V.janela(g, 8, y); }
+      s[3].forEach(function (x) { F.desenhar(g, M.luminaria, { x: x, y: y, z: 0 }); }); na.forEach(function (l) { if (i) furo(l, yt, yt - 90, yt); else furo(l, y, y, y + 90); });
+      if (i) { V.sombra(g, guarda.x, y, guarda.z); pinta(guarda, BONECO.TRAJES.guarda)(g); }
+      na.forEach(function (l, k) { V.escada(g, l, i ? yt : y - 100, y, subindo && fase === (k ? 8 : 3) ? function () { noAlto(g, eu.z, yt, y, corpo); } : null); }); if (!i) F.desenhar(g, M.moveis.caixote.f, { x: -4, y: y, z: -16 }); g.restore();
+    });
+    V.laje(g, E - 12, D2 + 12, -110); V.laje(g, E - 12, D + 12, 0); V.laje(g, -500, 600, 110, 60); [[E - 12, E, -92, 0], [E - 12, E, 18, 110], [D, D + 12, 18, 44]].forEach(function (p) { V.parede(g, p[0], p[1], p[2], p[3], 0, "laje", 0.4); });
+    if (!subindo) { V.sombra(g, eu.x, eu.y, eu.z); corpo(g); } V.legenda(g, "Pseudo 3D", 22 - F.cam.x, cy + H / 2 - 17, 8, "#ffd23f", "#14101f"); g.restore();
+  };
+}
+
+const CENAS = [cenaSegmentos(), cenaObra("tela-fluido", false), cenaObra("tela-pixel", true), cenaVetorial(), cenaVectrex(), cenaTexturas(), cenaPseudo3D()], gestos = GESTOS.map(cenaGesto);
 const TELAS = ESTILOS.map(function (e) { return document.getElementById("tela-" + e.id); }), QUADROS = GESTOS.map(function (g, i) { return document.getElementById("gesto-" + i); });
 function aVista(el) { let q = el.getBoundingClientRect(); return quadro < 3 || (q.bottom > 0 && q.top < innerHeight); }      // só anda o que se vê; no começo, todas se desenham uma vez
 let ultimo = 0, sobra = 0;

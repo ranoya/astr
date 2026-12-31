@@ -37,7 +37,7 @@ button,input{font:inherit;color:inherit}
 </style>
 <header class="topo"><div>
   <h1>Asteroids Engine</h1>
-  <p>Um motor pequeno para criar jogos e experimentos 2D em JavaScript, com o jeito de pensar do Flash: um palco, objetos dentro de objetos e um <code>onEnterFrame</code>. Tudo nesta página roda de verdade, e você pode mudar o código.</p>
+  <p>Um motor pequeno para criar jogos e experimentos 2D em JavaScript, com o jeito de pensar do Flash: um palco, objetos dentro de objetos e um <code>onEnterFrame</code>. Tudo nesta página roda de verdade, e você pode mudar o código. Se preferir pedir em vez de programar, <a href="#ia">baixe a skill para IAs</a>.</p>
   <div class="tempo" aria-hidden="true">
     <span style="grid-area:1/1">sol</span><i style="grid-area:1/2"></i>
     <span style="grid-area:2/1">terra</span><i style="grid-area:2/2"></i>
@@ -107,16 +107,16 @@ td,th{text-align:start;vertical-align:top;padding:8px 12px 8px 0;border-top:1px 
 <li><strong>Gravidade</strong>Move o objeto, se ele tiver <code>gravity</code>.</li>
 <li><strong>Contato</strong>Barra o movimento em objetos sólidos.</li>
 <li class="a"><strong>onEnterFrame</strong>O seu código roda aqui.</li>
-<li><strong>Contato</strong>Confere o que o seu código moveu.</li>
+<li><strong>Contato</strong>Confere o que o seu código moveu. Depois, avançam a animação da imagem, as poses e as pernas.</li>
 <li><strong>Filhos</strong>Cada um passa pelas mesmas etapas.</li>
 <li><strong>Desenho</strong>O <code>draw</code> de cada objeto, do pai para os filhos.</li>
 </ol>
 <div class="txt">
-<p>As teclas são tratadas no instante em que são apertadas, entre um quadro e outro.</p>
+<p>As teclas e os eventos do mouse são tratados no instante em que acontecem, entre um quadro e outro.</p>
 <ul>
 <li><strong>Coordenadas:</strong> <code>x</code> cresce para a direita e <code>y</code> cresce para baixo. A posição de um objeto é sempre contada a partir do pai; a da raiz, a partir do (0, 0) do Stage.</li>
 <li><strong>Tempo:</strong> cada objeto conta os próprios quadros. A velocidade não depende do monitor: 60 quadros por segundo são 60 em qualquer tela.</li>
-<li><strong>Ordem de desenho:</strong> quem entrou depois aparece por cima. Os filhos aparecem por cima do pai.</li>
+<li><strong>Ordem de desenho:</strong> quem entrou depois aparece por cima, e os filhos aparecem por cima do pai. Para mudar isso, use <a href="#layer">layer</a>.</li>
 <li><strong>Erros:</strong> se o <code>onEnterFrame</code> ou o <code>draw</code> de um objeto falhar, o erro vai para o console e só aquele objeto para.</li>
 </ul></div>
 </section>
@@ -128,7 +128,8 @@ td,th{text-align:start;vertical-align:top;padding:8px 12px 8px 0;border-top:1px 
 <table class="stack"><thead><tr><th></th><th>Página avulsa</th><th>Canvas Infinito</th></tr></thead><tbody>
 <tr><td>Stage sem <code>place</code></td><td>A página toda</td><td>O fundo do canvas, por baixo das janelas</td></tr>
 <tr><td>O ponto (0, 0)</td><td>Acompanha o redimensionamento</td><td>Fica fixo onde o Stage nasceu, e segue o pan e o zoom</td></tr>
-<tr><td>Teclado</td><td>Funciona na página toda, menos em campos de texto</td><td>Funciona com o mouse sobre a janela Controles, que mostra as teclas declaradas e aceita toque</td></tr>
+<tr><td>Teclado</td><td>Funciona na página toda, menos em campos de texto</td><td>Funciona com o mouse sobre a janela Controles, que mostra as teclas declaradas. Se o jogo usar o mouse, um clique nele também liga o teclado; Esc desliga</td></tr>
+<tr><td>Controles de toque</td><td>Por cima do Stage, nos cantos de baixo</td><td>Na janela Controles. Enquanto se joga, um dedo no fundo é do jogo, se ele usar o mouse</td></tr>
 <tr><td><code>follow()</code></td><td>O Stage se move, e o objeto fica no centro</td><td>O pan acompanha o objeto, enquanto se joga</td></tr>
 <tr><td><code>addPanel()</code></td><td>Um quadro no canto do Stage</td><td>Uma janela, em forma de widget</td></tr>
 <tr><td>Encerrar</td><td><code>stage.remove()</code></td><td><code>stage.remove()</code> ou fechar a janela Controles</td></tr>
@@ -148,16 +149,35 @@ comEngine(function () {
 });</pre>
 </section>
 
+<style>
+.skill{background:var(--mesa);padding:20px;margin:16px 0 18px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center}
+.skill a{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;background:var(--ativo);color:var(--sobre);font-weight:700;font-size:17px;text-decoration:none}
+.skill p{margin:0;font-size:15px;line-height:1.45}
+</style>
+<section id="ia"><h2>Crie jogos com uma IA</h2>
+<div class="txt"><p>Esta skill ensina uma IA a usar o engine: traz a API completa, as técnicas aprendidas nos jogos do catálogo, um modelo de jogo, o próprio engine e o Canvas Infinito 2.0. Você descreve o jogo, e ela o entrega rodando, com o código aberto num editor. Mude uma linha, aperte Run e veja o resultado na hora.</p></div>
+<div class="skill"><a id="baixar-skill" href="asteroids-engine-skill.zip" download="asteroids-engine-skill.zip">Baixar a skill</a><p><strong>Versão 1.2</strong>, de 31/12/2026<br>Asteroids Engine 0.2 · Canvas Infinito 2.0</p><p id="skill-aviso" role="status"></p></div>
+<div class="txt"><ul>
+<li><strong>No Claude:</strong> adicione o arquivo .zip como uma skill, sem descompactar. Depois, peça um jogo na conversa.</li>
+<li><strong>Em outra IA:</strong> descompacte e entregue a ela a pasta, ou ao menos o <code>SKILL.md</code>, a pasta <code>references</code> e o <code>assets/modelo-jogo.js</code>. Peça que comece pelo <code>SKILL.md</code>.</li>
+</ul>
+<p>Um pedido para experimentar: <em>“Faça um jogo em que um farol gira e protege barcos de uma neblina. Quero mudar a velocidade do farol no código.”</em></p></div>
+</section>
+
 <section id="exemplos"><h2>Exemplos completos</h2>
 <div class="txt"><p>Jogos inteiros, com o código que você pode editar, copiar ou baixar. Aperte <strong>Jogar</strong>; as teclas valem enquanto o exemplo estiver ativo e param quando você clica fora dele.</p></div>
 <div id="catalogo"></div>
 </section>
 
-<section id="limites"><h2>Limites da versão 0.1</h2>
+<section id="limites"><h2>Limites da versão 0.2</h2>
 <div class="txt"><ul>
 <li>O contato entre sólidos e o <code>hitTest</code> usam o box do objeto, não o contorno do desenho.</li>
 <li>Uma plataforma sólida em movimento para ao encostar no herói; ela não o carrega.</li>
-<li>Numa página avulsa, o engine não mostra botões de toque. Os desta página são da documentação.</li>
+<li>O mouse sente o box do objeto, a não ser que você defina <code>hitArea</code>.</li>
+<li>No fundo do Canvas Infinito, só o botão esquerdo gera eventos: os outros movem o canvas.</li>
+<li>As camadas ordenam os filhos de um mesmo pai: um objeto não passa na frente do que está dentro de outro.</li>
+<li>O contato de um sprite também usa o retângulo da imagem, com as partes transparentes.</li>
+<li>As partes de um esqueleto não colidem com nada; quem colide é o corpo.</li>
 <li>Desenhos feitos com <code>Path2D</code> aparecem, mas não são medidos.</li>
 </ul></div>
 </section>
@@ -188,6 +208,7 @@ comEngine(function () {
 .barra .rodar{background:var(--ink);color:var(--papel);border-color:var(--ink);font-weight:600}
 .barra output{margin-left:auto;font-size:14px;color:var(--fraco);font-variant-numeric:tabular-nums}
 .teclas button{flex:1 0 64px;min-height:52px;font-weight:700;line-height:1.15;touch-action:none;user-select:none;-webkit-user-select:none;border-bottom-width:3px}
+.teclas[hidden]{display:none}
 .teclas small{display:block;font-weight:400;font-size:13px;color:var(--fraco)}
 .teclas button.on{background:var(--ativo);color:var(--sobre);border-color:var(--ativo)}.teclas .on small{color:inherit}
 .erro{margin:0;color:var(--ativo);font-size:14px;overflow-wrap:anywhere}.erro:empty{display:none}
@@ -195,7 +216,8 @@ comEngine(function () {
 .usa{font-size:15px;color:var(--fraco)}.usa a{margin-right:10px}
 #catalogo article{padding:28px 0;border-top:1px solid var(--linha)}
 #catalogo h3{font-size:28px;font-weight:700;margin-bottom:8px}
-@media(max-width:760px){.demo{grid-template-columns:minmax(0,1fr)}.lado{grid-row:1}.ed{border-right:0;border-top:1px solid var(--linha);max-height:340px}.palco{min-height:220px}.larga .palco{min-height:300px}}
+@media(max-width:760px){.demo{grid-template-columns:minmax(0,1fr)}.lado{grid-row:1}.ed{border-right:0;border-top:1px solid var(--linha);max-height:340px}.palco{min-height:220px}.larga .palco{min-height:300px}#exemplo-goat .palco{min-height:500px}}
+.palco>details{max-height:calc(100% - 20px);overflow-y:auto;z-index:3!important}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--linha)}.stack td{border:0;padding:3px 0}.stack td:nth-child(2)::before{content:"Página: ";font-weight:600}.stack td:nth-child(3)::before{content:"Canvas: ";font-weight:600}.stack td:first-child{font-weight:700}}
 </style>
 <script src="asteroids.js"></script>

@@ -60,5 +60,10 @@ window.ASTR_EXEMPLOS = [
     id: 'infinito', titulo: 'Asteroides Infinito', arquivo: 'asteroides-infinito.js',
     texto: 'O mesmo tubo de fósforo do Asteroides 2, agora sem bordas: a tela acompanha a nave, e as rochas surgem em volta dela, aonde quer que vá. É um jogo para mexer: em Opções há mais de trinta ajustes, da inércia da nave ao tamanho das rochas, da pontaria do disco à passagem do tempo. Experimente a atração pela nave, os nove tiros por disparo ou o rastro preso ao vidro, que faz o espaço inteiro virar linhas ao voar. Os pontos, as vidas e o radar também são riscados pelo feixe. Para começar com outros valores, escreva-os em ajustes, no alto do código.',
     usa: ['follow', 'draw', 'children', 'keyMatrix', 'keyAction', 'playSound']
+  },
+  {
+    id: 'arriscado', titulo: 'Serviço Arriscado', arquivo: 'servico-arriscado.js',
+    texto: 'Um espião engravatado pousa de paraquedas num prédio, rouba os documentos e desce até a rua, onde uma moto o espera. O prédio é visto em corte, com escadas, elevadores, vãos na laje, piso molhado e portas para se esconder. A cada fase ele é sorteado de novo: muda de cor e de largura, cresce, e os guardas aprendem um truque. A cada três fases, um espião vermelho disputa os documentos. Ele joga pelas mesmas regras: o código só escolhe que teclas ele aperta. É o jogo do estilo Pseudo 3D: os objetos são listas de faces planas, e a direção de cada uma escolhe um de quatro tons. As pessoas são chapadas, e a vida delas está no movimento: têm inércia, peso e gestos próprios quando paradas. N pula e M atira; W e S entram nas portas e usam as escadas. As constantes do alto do código mudam o tamanho dos prédios, a inércia e o que os guardas sabem.',
+    usa: ['draw', 'keyAction', 'keyMatrix', 'playSound', 'onMousePress', 'scale']
   }
 ];
