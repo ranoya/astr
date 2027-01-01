@@ -70,5 +70,10 @@ window.ASTR_EXEMPLOS = [
     id: 'colheita', titulo: 'Dia da Colheita', arquivo: 'dia-da-colheita.js',
     texto: 'Um disco voador sai da nave-mãe, desce a uma cidadezinha do deserto e leva pessoas e vacas. Destrua casas e celeiros para que elas saiam, pare perto do chão e deixe o feixe trabalhar: a vaca é pesada e demora, mas vale cinco vezes mais. A cidade reage com helicópteros, flechas explosivas e lança-mísseis. O disco tem inércia e se inclina numa mola; a arma do helicóptero gira separada do corpo; e, na explosão, tudo voa no sentido em que ia o último tiro. Também está no estilo Pseudo 3D, com o cenário ao ar livre e quatro horas do dia. W A S D voam, N atira para a esquerda e M, para a direita. As constantes do alto do código mudam a inércia, a inclinação, o peso das vacas e a hora em que cada inimigo chega.',
     usa: ['draw', 'keyAction', 'keyMatrix', 'playSound', 'onMousePress', 'scale']
+  },
+  {
+    id: 'ryu', titulo: 'Ryū no kage', arquivo: 'ryu-no-kage.js',
+    texto: 'Um ninja que só sabe chutar atravessa cinco cenários japoneses: dojo, jardim de cerejeiras, castelo, bambuzal e portais vermelhos. É uma releitura do Shao-Lin’s Road, em pixel art com luz. Cada cenário tem uma fase de capangas e outra com um chefe; na volta ao começo, todos aguentam um golpe a mais. Com outro inimigo por perto, o chute se emenda num giro; com dois em fila, o ninja agarra o primeiro e o lança no segundo. Vasos, lanternas, shurikens e bombas também voltam para quem está na frente. Os personagens não são imagens: são esqueletos que trocam a guarda para virar, sem se espelhar. O chute rápido vira uma mancha de desenho animado, os smear frames. O cenário é pintado uma vez, em pontilhado, e a luz se soma por cima, com halo, sombra e linhas de varredura. A música é tocada por regras, com instrumentos feitos de números. W A S D andam e trocam de faixa, N pula e M chuta. As constantes do alto do código mudam a inércia, o pulo e a quantidade de inimigos.',
+    usa: ['draw', 'keyAction', 'keyMatrix', 'playSound', 'onMousePress', 'scale']
   }
 ];

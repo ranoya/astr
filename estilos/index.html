@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Estilos de jogos</title>
-<meta name="claude:search" content="Catálogo de estilos visuais para jogos: LCD de segmentos, LCD fluido, Pixel Art 8 bits, Alto Contraste Vetorial Soft, Vectrex, Vetorial com Texturas e Pseudo 3D, este também em campo aberto. Cada estilo aparece numa cena animada, com paleta, princípios e a frase para pedi-lo. Mostra também os movimentos da cabra engenheira em câmera lenta e os sons.">
+<meta name="claude:search" content="Catálogo de estilos visuais para jogos: LCD de segmentos, LCD fluido, Pixel Art 8 bits, Alto Contraste Vetorial Soft, Vectrex, Vetorial com Texturas, Pseudo 3D, este também em campo aberto, e Pixel Art Moderno, com luz, scanlines e smear frames. Cada estilo aparece numa cena animada, com paleta, princípios e a frase para pedi-lo. Mostra também os movimentos da cabra engenheira em câmera lenta e os sons.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta property="og:title" content="Estilos de jogos">
 <meta property="og:image" content="https://astr2dengine.vercel.app/estilos/referencias/lcd-fluido.png">
@@ -54,7 +54,7 @@ canvas{display:block;width:100%;height:auto}
 </style>
 <section id="mov"><div class="dentro">
 <h2>Movimento</h2>
-<p>Serve a qualquer estilo. Mãos e pés se apoiam de verdade, e nenhuma pose troca de repente.</p>
+<p>Serve a qualquer estilo. Mãos e pés se apoiam de verdade, e nenhuma pose troca de repente. Ninguém vira como uma folha de papel: freia, passa de frente e arranca para o outro lado. Só um estilo que imite papel pode espelhar a figura.</p>
 <div class="barra"><button id="lenta" aria-pressed="true">Câmera lenta</button><button id="troca" aria-pressed="false">Ver em pixel art</button></div>
 <div class="gestos" id="gestos"></div>
 </div></section>
@@ -74,10 +74,10 @@ canvas{display:block;width:100%;height:auto}
 </style>
 <section id="skill"><div class="dentro">
 <div class="texto"><h2>Leve os estilos com você</h2>
-<p>A skill reúne tudo o que uma IA precisa para fazer jogos nestes estilos: as fichas, o código, as imagens de referência e sete jogos.</p>
-<a class="botao" id="baixar" href="https://astr2dengine.vercel.app/estilos/estilos-de-jogos-skill.zip" download>Baixar a skill (4,1 MB)</a>
+<p>A skill reúne tudo o que uma IA precisa para fazer jogos nestes estilos: as fichas, o código, as imagens de referência e oito jogos.</p>
+<a class="botao" id="baixar" href="https://astr2dengine.vercel.app/estilos/estilos-de-jogos-skill.zip" download>Baixar a skill (5,0 MB)</a>
 <p id="aviso-baixar" role="status"></p>
-<p>Versão 1.7 (31/12/2026). Funciona junto com a skill do <a href="https://astr2dengine.vercel.app/" style="color:inherit">Asteroids Engine</a>, que cuida do motor e dos testes.</p></div>
+<p>Versão 1.8 (01/01/2027). Funciona junto com a skill do <a href="https://astr2dengine.vercel.app/" style="color:inherit">Asteroids Engine</a>, que cuida do motor e dos testes.</p></div>
 <div class="texto"><div><h3>Para usar no Claude</h3><ol><li>Baixe o arquivo .zip. Não precisa abri-lo.</li><li>Adicione-o onde você gerencia as suas skills.</li><li>Peça um jogo e diga o estilo, com uma das frases acima.</li></ol></div>
 <div><h3>Em outra IA, ou sem ela</h3><p>Abra o .zip, anexe a ficha e os módulos do estilo ao pedido, ou copie as funções para o seu código. São arquivos JavaScript soltos, sem dependências.</p></div></div>
 </div></section>
@@ -93,6 +93,9 @@ canvas{display:block;width:100%;height:auto}
 <script src="https://astr2dengine.vercel.app/estilos/codigo/sons.js"></script>
 <script src="https://astr2dengine.vercel.app/estilos/codigo/figuras-segmentos.js"></script>
 <script src="https://astr2dengine.vercel.app/estilos/codigo/boneco.js"></script>
+<script src="https://astr2dengine.vercel.app/estilos/codigo/moderno.js"></script>
+<script src="https://astr2dengine.vercel.app/estilos/codigo/moderno-cenario.js"></script>
+<script src="https://astr2dengine.vercel.app/estilos/codigo/moderno-gente.js"></script>
 <script src="https://astr2dengine.vercel.app/estilos/codigo/pseudo3d.js"></script>
 <script src="https://astr2dengine.vercel.app/estilos/codigo/pseudo3d-campo.js"></script>
 <script src="https://astr2dengine.vercel.app/estilos/codigo/texturas.js"></script>
@@ -133,7 +136,13 @@ const ESTILOS = [
     cores: [["Laje", "#2a2740"], ["Quina", "#565170"], ["Ocre", "#d9a441"], ["Petróleo", "#3e8f92"], ["Tijolo", "#c9644b"], ["Terno", "#323c68"], ["Porta", "#efe3c8"], ["Destaque", "#ffd23f"]],
     regras: ["Bom para plataforma, ação, voo e prédios vistos em corte.", "Quatro tons por material, sem degradê nem contorno.", "Volume só em objetos, veículos, árvores e prédios.", "Gente e bichos têm traço duro e gestos macios: respiram, coçam a cabeça, travam o pé antes de virar.", "Textos sempre em caixas ou balões de quadrinhos."],
     mais: { id: "campo", nome: "Pseudo 3D em campo aberto", texto: "O mesmo estilo ao ar livre, com as peças do Dia da Colheita. O disco embala, desliza e se inclina só o bastante para se ver a velocidade. Quando o míssil acerta, tudo voa no sentido em que ele ia.",
-      medidas: [["Altura da tela", "400 unidades"], ["Disco e pessoa", "cerca de 80 e 17 unidades"], ["Câmera", "foco 700, olho a 95 do chão"], ["Velocidade máxima", "5,4 por quadro"], ["Ganho e perda", "0,075 e 0,07 por quadro"], ["Inclinação máxima", "34 graus"], ["Altura mínima", "106, acima da caixa-d’água"], ["Subida no feixe", "pessoa 1, vaca 0,4 por quadro"], ["Lado do pixel", "0,8 unidade"]] } }
+      medidas: [["Altura da tela", "400 unidades"], ["Disco e pessoa", "cerca de 80 e 17 unidades"], ["Câmera", "foco 700, olho a 95 do chão"], ["Velocidade máxima", "5,4 por quadro"], ["Ganho e perda", "0,075 e 0,07 por quadro"], ["Inclinação máxima", "34 graus"], ["Altura mínima", "106, acima da caixa-d’água"], ["Subida no feixe", "pessoa 1, vaca 0,4 por quadro"], ["Lado do pixel", "0,8 unidade"]] } },
+  { id: "moderno", nome: "Pixel Art Moderno", fundo: "#2a1440", letra: "#ffe9c4", escuro: true, jogos: "Ryū no kage", pedido: "Faça no estilo Pixel Art Moderno.",
+    texto: "Pixels pequenos, cheios de luz. O cenário é pintado em pontilhado, como nos micros antigos, mas as lanternas iluminam, as beiradas brilham, o herói tem halo e os golpes viram borrões de desenho animado. Por cima, as linhas de um monitor de tubo.",
+    cores: [["Sombra", "#2a1440"], ["Céu", "#ee9a96"], ["Luz", "#ffe0b4"], ["Flor", "#ee8fae"], ["Laca", "#cf3d34"], ["Telha", "#47577e"], ["Folha", "#5f8440"], ["Brilho", "#ffd9a0"]],
+    regras: ["Bom para ação, luta e plataforma com cenários ricos.", "Texturas em pontilhado (dither): dois tons fingem um terceiro.", "Sem contorno preto. Quem separa as figuras do fundo é a luz na beirada, o halo do herói e uma sombra difusa.", "Scanlines, com o cenário um pouco mais escuro atrás das pessoas, dos vasos e das luminárias.", "Estouros, faíscas, pétalas, lanternas e raios somam luz à cena.", "Quem muda de direção troca a guarda, com os pés no chão. Nunca se espelha como uma folha de papel."],
+    mais: { id: "smear", nome: "Smear frames, em câmera lenta", texto: "Entre uma pose e a seguinte, o pé que vai depressa vira uma mancha esticada, com pontas de pincel. O corpo também é de borracha: estica no voo e se achata no pouso. À esquerda, o mesmo golpe sem nada disso. É só desenho: o alcance e as regras não mudam.",
+      medidas: [["Altura da tela", "292 pixels"], ["Uma pessoa", "42 pixels"], ["Borra a partir de", "4,6 pixels por quadro"], ["A mancha abrange", "4 quadros; 2 em cambalhotas"], ["Corpo esticado", "até 30%"], ["Brilho do herói", "100% na beirada, halo de 6"], ["Brilho dos outros", "82% na beirada, sem halo"], ["Sombra difusa", "desfoque 7, a 60%"], ["Scanlines fortes", "46%, cenário 23% mais escuro"]] } }
 ];
 document.getElementById("estilos").innerHTML = ESTILOS.map(function (e) {
   return '<section class="estilo' + (e.escuro ? " escuro" : "") + '" id="' + e.id + '" style="--fundo:' + e.fundo + ";--letra:" + e.letra + '"><div class="dentro"><canvas id="tela-' + e.id + '" width="800" height="460" role="img" aria-label="Cena animada no estilo ' + e.nome + '"></canvas><div class="texto"><h2>' + e.nome + "</h2><p>" + e.texto + '</p><ul class="cores">' + e.cores.map(function (c) { return '<li><i style="background:' + c[1] + '"></i>' + c[0] + "</li>"; }).join("") + '</ul><ul class="regras">' + e.regras.map(function (r) { return "<li>" + r + "</li>"; }).join("") + "</ul><p>Usado em " + e.jogos + '.</p><div class="barra"><button style="padding-block:8px;text-align:left" data-copia="' + e.pedido + '">Copiar: “' + e.pedido + "”</button></div></div></div>" + (e.mais ? '<div class="dentro"><canvas id="tela-' + e.mais.id + '" width="800" height="460" role="img" aria-label="Cena animada: ' + e.mais.nome + '"></canvas><div class="texto"><h3>' + e.mais.nome + "</h3><p>" + e.mais.texto + '</p><dl class="medidas">' + e.mais.medidas.map(function (m) { return "<div><dt>" + m[0] + "</dt><dd>" + m[1] + "</dd></div>"; }).join("") + "</dl></div></div>" : "") + "</section>";
@@ -415,8 +424,56 @@ function cenaCampo() {
   };
 }
 
-const CENAS = [cenaSegmentos(), cenaObra("tela-fluido", false), cenaObra("tela-pixel", true), cenaVetorial(), cenaVectrex(), cenaTexturas(), cenaPseudo3D(), cenaCampo()], gestos = GESTOS.map(cenaGesto);
-const TELAS = ESTILOS.map(function (e) { return document.getElementById("tela-" + e.id); }).concat(document.getElementById("tela-campo")), QUADROS = GESTOS.map(function (g, i) { return document.getElementById("gesto-" + i); });
+// ---- cenas 9 e 10: um ninja no jardim, e o mesmo golpe com e sem smear frames, em câmera lenta ----
+const JARDIM = { L: 820, lado: -1, sombra: "#2a1440", luz: "#ffe0b4", nevoa: "#f7c0b8", madeira: "#7a4038", parede: "#e6cfae", papel: "#f6e2bc", luzPapel: "#ffcf80", telha: "#47577e", ouro: "#f0c04a", tronco: "#54343e", pedra: "#7a7488", musgo: "#6d8f3e", areia: "#e3cdb4", solta: "petala", clima: ["#ffd3de", "#ff9dbb"], borda: "#ffd9a0", ar: "#ff9a86",
+  fundo: function () { let V = MODERNO, H = V.HZ; return [{ c: V.ceu(900, 560, [[0, "#5a4a8c"], [0.24, "#a5679c"], [0.44, "#ee9a96"], [0.58, "#ffd09a"], [1, "#ffe0ae"]]), p: 0, sol: [560, 236, 34, "#fff3cf", "#ffc98c"] },
+    V.camadaDe(0.06, function (g, w) { V.nuvem(g, 300, 150, 240, "#c987a8", "#ffbf9e"); V.nuvem(g, 760, 190, 200, "#f0a79a", "#ffdcae"); V.cumeada(g, w, H + 2, 78, 120, "#a56a92", "#f3b6a4", 5); }), V.camadaDe(0.2, function (g, w) { V.cumeada(g, w, H + 34, 46, 56, "#8d5684", "#e09a9c", 11, 8); }),
+    V.camadaDe(0.42, function (g, w) { for (let x = 30; x < w; x += 120) { V.ramo(g, [[x, H + 140], [x + 5, H + 90], [x - 6, H + 60]], 5, 2, "#5b3450"); [[-20, 54, 32, 17], [20, 42, 34, 18]].forEach(function (p) { V.folhagem(g, x + p[0], H + p[1], p[2], p[3], "#d9789c", { ralo: 30 }); }); } V.R(g, 0, H + 104, w, 200, "#a8646e"); })]; },
+  mundo: function (g) { let V = MODERNO, t = this.tronco; V.ramo(g, [[690, 4], [680, -46], [700, -104], [668, -168]], 14, 5, t); V.ramo(g, [[690, -60], [650, -76], [620, -78]], 7, 3, t); V.folhagem(g, 690, -196, 62, 26, "#e487a6", { ralo: 28 }); V.chao(g, "areia"); V.casa(g, 40, 0, "PSDJ", "telhado"); V.torii(g, 400, 210, 2, 1, "#cf3d34"); V.copa(g, 1, 592, 680, "#ee8fae", 14); V.copa(g, 2, 612, 770, "#ee8fae", 17);
+    V.pedraDoJardim(g, 250, 3, 36, 20); V.pedraDoJardim(g, 738, 4, 42, 26); V.lampiao(g, 300, 1, 1.1); V.lampiao(g, 548, 1, 1.1); [374, 426].forEach(function (x) { V.pende(x, V.Y(1) + 9); }); V.pende(74, V.Y(1) + 24); V.pende(188, V.Y(1) + 24, "#f0c860"); V.coisa(g, "vaso", 226, 0); } };
+function jardim() { if (!MODERNO.C) { MODERNO.montar(JARDIM, 31); MODERNO.C.portas.forEach(function (p) { p.abre = 0; p.t = 0; }); } }
+function cenaModerno() {
+  let W = 360, H = 207, V = MODERNO, B = V.BONECO, L = V.LUTADOR, P = B.POSES, T = tela("tela-moderno", W, H), mini = null, g = null, eu, gente = [], cam = { x: 410, y: -72, treme: 0 }, t = 0, congela = 0, espera = 0;
+  let rumo = function (v, alvo, p) { return v < alvo ? Math.min(alvo, v + p) : Math.max(alvo, v - p); }, chao = function () { return 0; }, livre = function (x) { return x; };
+  let bater = function (e, l) { e.vivo = false; e.voa = 0; e.lado = -l; e.yaw = e.plano = null; B.desabar(e, 1.35, chao, livre); V.estourar(e.x - l * 6, e.y - 28, 17, "#ffb14a"); for (let i = 0; i < 6; i++) V.solta(e.x, e.y - 22, l * V.entre(0.5, 3), V.entre(-2.5, 0.5)); congela = 4; cam.treme = 3.4; };
+  let heroi = function () {
+    let c = eu, a = c.acao, vivos = gente.filter(function (e) { return e.vivo; }).sort(function (p, q) { return Math.abs(p.x - c.x) - Math.abs(q.x - c.x); }), alvo = vivos[0], dx = alvo ? alvo.x - c.x : 0, d = Math.abs(dx) > 30 || !alvo ? (alvo ? Math.sign(dx) : 0) : 0, faz = function (n, p, solo) { B.agir(c, n, p || P.parado(c.t, 1), solo); }; c.t++; if (a) a.t++;
+    let G = a && a.perna ? L.GOLPES[a.gira ? "giro" : "inicio"] : null;
+    if (G && a.t >= G.de && a.t <= G.ate) vivos.forEach(function (e) { if ((e.x - c.x) * c.lado > -4 && Math.abs(e.x - c.x) < 38 && !a.ja) { a.ja = true; bater(e, c.lado); } }); if (a && !a.perna && !c.plat) vivos.forEach(function (e) { if (!a.ja && Math.abs(e.x - c.x) < 32 && c.y > -44) { a.ja = true; bater(e, c.lado); c.vy = -3.4; } });
+    if (G && a.ja && a.t >= G.encadeia) { let o = gente.filter(function (e) { return e.vivo && Math.abs(e.x - c.x) < 104; })[0]; if (o) { c.lado = Math.sign(o.x - c.x) || 1; c.fio = []; c.acao = a = { nome: "golpe", perna: a.perna === "T" ? "F" : "T", gira: true, t: 0, leva: c.lado * V.limite((Math.abs(o.x - c.x) - 27) / 12, 0, 4.4) }; } } G = a && a.perna ? L.GOLPES[a.gira ? "giro" : "inicio"] : null;
+    if (a && a.leva !== undefined) c.vx = a.t < 13 ? a.leva : c.vx * 0.7; if (a && a.t > (G ? G.dura : 34)) c.acao = a = null;
+    if (c.plat) {
+      if (!a && alvo && Math.abs(dx) < 36) { c.lado = Math.sign(dx) || 1; c.fio = []; c.acao = a = { nome: "golpe", perna: "T", gira: false, t: 0 }; } else if (!a && alvo && Math.abs(dx) > 84 && Math.abs(dx) < 92 && c.vx * dx > 0 && t % 3 === 0) { c.vy = -5.9; c.plat = null; c.vx = c.lado * 3; c.pulou = 0; }
+      if (!a && d) { if (c.vx * d < -0.25) { c.vx += d * 0.21; if (!c.freou) { c.freou = true; V.poeira(c.x + Math.sign(c.vx) * 7, c.y, 6, c.vx * 0.5); } } else { c.freou = false; c.lado = d; c.vx = rumo(c.vx, d * 2.5, 0.13); } } else { c.vx = rumo(c.vx, 0, a ? 0.08 : 0.14); c.freou = false; }
+    } else { c.pulou++; if (c.pulou === 9) { c.fio = []; c.acao = a = { nome: "voadora", t: 0 }; } c.vy += 0.32; c.y += c.vy; if (c.y >= 0) { c.y = 0; c.vy = 0; c.plat = V.sobre(c.x, 0); c.b.m.pesoV += 0.14; V.poeira(c.x, 0, 7, 0); if (a) c.acao = a = null; } } c.x = V.limite(c.x + c.vx, 70, V.C.L - 70);
+    c.b.pressa = a || !c.plat ? 1.7 : 1; B.virar(c, a ? 0.75 : 0.3); c.peAtivo = a && a.perna === "T" ? 1 : 0; if (a) faz(a.nome, a.nome === "voadora" ? P.sobe() : null, a.nome !== "voadora"); else if (!c.plat) faz(c.vy < 0.4 ? "sobe" : "cai", P.sobe(), false); else if (c.freou) faz("freia", P.freia(), true); else if (Math.abs(c.vx) > 0.3) faz("anda", B.anda(c), true); else faz("guarda", null, true); L.passo(c);
+  };
+  let mover = function () {
+    t++; if (--espera < 0 && gente.filter(function (e) { return e.vivo; }).length < 3) { let l = Math.random() < 0.5 ? -1 : 1, e = V.pessoa(V.sorteia(["lutador", "lutador2", "veloz", "fumaca", "estrela"]), V.limite(eu.x - l * 300, 10, V.C.L - 10), 0); e.lado = l; e.rumo = l > 0 ? 0 : Math.PI; gente.push(e); espera = V.entre(20, 110); }
+    heroi(); gente = gente.filter(function (e) { e.t++; if (!e.vivo) { e.b.corpo.passo(); if (e.b.corpo.pancada) V.poeira(e.x, 0, 8, 0); return ++e.voa < 70; } let dx = eu.x - e.x; if (Math.abs(dx) > 16) e.lado = Math.sign(dx) || 1; e.vx = rumo(e.vx, e.lado * (Math.abs(dx) < 34 ? 0.2 : 0.95), 0.07); e.x += e.vx; B.virar(e, 0.2); B.agir(e, "anda", B.anda(e), true); L.passo(e); return true; });
+    let ax = V.limite(eu.x + eu.vx * 20 + eu.lado * 14, W / 2, V.C.L - W / 2); cam.x += (ax - cam.x) * 0.07; if (cam.treme) { cam.treme *= 0.86; if (cam.treme < 0.3) cam.treme = 0; }
+  };
+  return function () {
+    if (!mini) { jardim(); mini = V.novaTela(W, H); g = mini.getContext("2d"); eu = V.pessoa("heroi", 430, 0); eu.heroi = true; for (let i = 0; i < 130; i++) mover(); }
+    V.relogio(t); V.quadro(cam, W, H); if (congela > 0) congela--; else mover(); V.congelar(congela); g.clearRect(0, 0, W, H);
+    V.cena(g, W, H, function (g, ox, oy) { let a = eu.acao, G = a && a.perna ? L.GOLPES[a.gira ? "giro" : "inicio"] : null; gente.concat(eu).forEach(function (e) { V.sombraDe(g, e, ox, oy); }); gente.forEach(function (e) { V.figura(g, e, e.x + ox, e.y + oy); }); V.figura(g, eu, eu.x + ox, eu.y + oy); V.rastro(g, eu, ox, oy, "#ffffff", "#8fe4ff", a && eu.mundoPe && (!G || a.t >= G.de - 3 && a.t <= G.ate - 3) ? eu.mundoPe : null); });
+    let o = T.abre(); V.opcoes.linhas = o.k < 2.6 ? "leves" : "fortes"; V.ampliar(o.c, mini, 0, 0, W, H);      // numa tela pequena, linhas fortes escureceriam demais
+  };
+}
+function cenaSmear() {
+  let W = 250, H = 144, V = MODERNO, B = V.BONECO, L = V.LUTADOR, P = B.POSES, T = tela("tela-smear", W, H), mini = null, g = null, dois = null, t = 0, n = 0, fundo = null;
+  let passo = function (c) {               // um quadro de um golpe, um giro e um salto, em ciclo de 106
+    let u = n % 106, a = null; if (u < 8) c.acao = null; if (u === 8) c.acao = { nome: "golpe", perna: "T", gira: false, t: 0 }; if (u === 22) c.acao = { nome: "golpe", perna: "F", gira: true, t: 0 }; if (u === 53) c.acao = null; if (u === 62) { c.vy = -5.4; c.plat = null; } a = c.acao; if (a) a.t++; c.t++;
+    if (!c.plat) { c.vy += 0.32; c.y += c.vy; if (c.y >= 0) { c.y = 0; c.vy = 0; c.plat = {}; c.b.m.pesoV += 0.16; } } c.b.pressa = a || !c.plat ? 1.7 : 1; B.agir(c, a ? a.nome : !c.plat ? (c.vy < 0.4 ? "sobe" : "cai") : "guarda", c.plat ? P.parado(c.t, 1) : P.sobe(), !!c.plat); L.passo(c);
+  };
+  return function () {
+    if (!mini) { jardim(); mini = V.novaTela(W, H); g = mini.getContext("2d"); dois = [64, 186].map(function (x) { let c = V.pessoa("heroi", x, 0); c.heroi = true; c.plat = {}; return c; }); fundo = V.ceu(W, H, [[0, "#5a4a8c"], [0.4, "#a5679c"], [0.75, "#ee9a96"], [1, "#ffd09a"]]); let q = fundo.getContext("2d"); V.R(q, 0, 116, W, 28, "#54343e"); V.R(q, 0, 116, W, 1, "#ffd9a0"); V.degrade(q, 0, 117, W, 27, "#2a1440", 0, 0.9); V.R(q, 125, 0, 1, H, "#2a1440"); }
+    if (t++ % 6) return; n++; let antes = V.tempo, op = V.opcoes.cartum; V.relogio(n); V.congelar(0); g.drawImage(fundo, 0, 0); dois.forEach(function (c, i) { passo(c); V.opcoes.cartum = i === 1; V.figura(g, c, c.x, 117 + c.y); }); V.opcoes.cartum = op; V.relogio(antes); V.texto(g, "SEM", 64, 130, "#ffe9c4", 1, 0.5); V.texto(g, "COM", 186, 130, "#ffe9c4", 1, 0.5); let o = T.abre().c; o.imageSmoothingEnabled = false; o.drawImage(mini, 0, 0, W, H);
+  };
+}
+
+const CENAS = [cenaSegmentos(), cenaObra("tela-fluido", false), cenaObra("tela-pixel", true), cenaVetorial(), cenaVectrex(), cenaTexturas(), cenaPseudo3D(), cenaModerno(), cenaCampo(), cenaSmear()], gestos = GESTOS.map(cenaGesto);
+const TELAS = ESTILOS.map(function (e) { return document.getElementById("tela-" + e.id); }).concat(document.getElementById("tela-campo"), document.getElementById("tela-smear")), QUADROS = GESTOS.map(function (g, i) { return document.getElementById("gesto-" + i); });
 function aVista(el) { let q = el.getBoundingClientRect(); return quadro < 3 || (q.bottom > 0 && q.top < innerHeight); }      // só anda o que se vê; no começo, todas se desenham uma vez
 let ultimo = 0, sobra = 0;
 function ciclo(agora) {                   // sempre 60 passos por segundo, mesmo em telas mais rápidas
