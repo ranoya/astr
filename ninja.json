@@ -4,7 +4,7 @@
   "description": "A Sombra do Dragão: um ninja que só sabe chutar, em cinco cenários japoneses.",
   "lang": "pt-BR",
   "dir": "ltr",
-  "start_url": "./",
+  "start_url": "ninja.html",
   "scope": "./",
   "display": "fullscreen",
   "display_override": [
